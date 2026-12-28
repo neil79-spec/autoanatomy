@@ -1,0 +1,3125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AutoAnatomy: Learn everything about cars and every major part through interactive cutaways, simulators, fault diagnostics, and quizzes." />
+  <title>AutoAnatomy — Interactive Car &amp; Parts Learning Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #f6f7f9;
+      --content: #eef0f4;
+      --card: #ffffff;
+      --border: #d8dde6;
+      --card-border: #e5e9f0;
+      --foreground: #141821;
+      --muted-foreground: #5a6475;
+      --placeholder: #8a94a6;
+      --code-foreground: #1e293b;
+      --primary: #1d4ed8;
+      --primary-foreground: #ffffff;
+      --link: #1d4ed8;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #dc2626;
+      --chart-1: #ea580c;
+      --chart-2: #0284c7;
+      --chart-3: #16a34a;
+      --chart-4: #ca8a04;
+      --chart-5: #dc2626;
+      --chart-6: #0d9488;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --background: #0d1117;
+        --content: #161b22;
+        --card: #121720;
+        --border: #2a313c;
+        --card-border: #21262e;
+        --foreground: #e6edf3;
+        --muted-foreground: #909ba8;
+        --placeholder: #6e7681;
+        --code-foreground: #d2e0f0;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --link: #60a5fa;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #f87171;
+        --chart-1: #fb923c;
+        --chart-2: #38bdf8;
+        --chart-3: #4ade80;
+        --chart-4: #facc15;
+        --chart-5: #f87171;
+        --chart-6: #2dd4bf;
+      }
+    }
+    :root[data-theme="dark"] {
+      --background: #0d1117;
+      --content: #161b22;
+      --card: #121720;
+      --border: #2a313c;
+      --card-border: #21262e;
+      --foreground: #e6edf3;
+      --muted-foreground: #909ba8;
+      --placeholder: #6e7681;
+      --code-foreground: #d2e0f0;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --link: #60a5fa;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --chart-1: #fb923c;
+      --chart-2: #38bdf8;
+      --chart-3: #4ade80;
+      --chart-4: #facc15;
+      --chart-5: #f87171;
+      --chart-6: #2dd4bf;
+    }
+    body { font-size: 14px; }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Interactive SVG Part styling */
+    .car-part {
+      cursor: pointer;
+      transition: opacity 0.22s ease, transform 0.22s ease, filter 0.22s ease;
+    }
+    .car-part .part-shape {
+      transition: stroke-width 0.18s ease, fill-opacity 0.18s ease, stroke 0.18s ease;
+    }
+    .car-part:hover .part-shape {
+      stroke-width: 2.6px;
+      fill-opacity: 0.92;
+      filter: drop-shadow(0 0 6px currentColor);
+    }
+    .car-part.is-dimmed {
+      opacity: 0.14;
+    }
+    .car-part.is-selected .part-shape {
+      stroke-width: 3px;
+      fill-opacity: 1;
+    }
+    .car-part.is-absent {
+      opacity: 0.16;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.9s ease-out infinite;
+      pointer-events: none;
+    }
+    .body-shell {
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    .tab-btn {
+      position: relative;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--primary-foreground);
+      background-color: var(--primary);
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+    /* Custom range slider */
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+    /* Smooth scroll inside modal/sheet */
+    .sheet-backdrop {
+      background: color-mix(in srgb, var(--background) 70%, transparent);
+      backdrop-filter: blur(4px);
+    }
+    /* Code block readability */
+    pre.schema-pre {
+      background: var(--content);
+      color: var(--code-foreground, var(--foreground));
+      border: 1px solid var(--border);
+    }
+    /* Subtle radial highlight behind the cutaway canvas */
+    .cutaway-stage {
+      background: radial-gradient(ellipse at 50% 62%, color-mix(in srgb, var(--primary) 7%, var(--card)) 0%, var(--card) 72%);
+    }
+    /* Wheel spin for coast/accelerate in flow diagram */
+    @keyframes flowDash {
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes flowDashReverse {
+      to { stroke-dashoffset: 28; }
+    }
+    .flow-active {
+      stroke-dasharray: 8 6;
+      animation: flowDash 0.65s linear infinite;
+    }
+    .flow-regen {
+      stroke-dasharray: 8 6;
+      animation: flowDashReverse 0.65s linear infinite;
+    }
+    .flow-idle {
+      stroke-dasharray: 4 6;
+      opacity: 0.28;
+    }
+    /* Guaranteed cross-browser tinted semantic surfaces */
+    .header-glass {
+      background: color-mix(in srgb, var(--background) 92%, transparent);
+    }
+    .surface-soft {
+      background: color-mix(in srgb, var(--card) 72%, var(--background));
+    }
+    .surface-muted {
+      background: color-mix(in srgb, var(--background) 45%, var(--card));
+    }
+    .tint-success {
+      background: color-mix(in srgb, var(--success) 13%, var(--card));
+      border-color: color-mix(in srgb, var(--success) 48%, transparent);
+    }
+    .tint-error {
+      background: color-mix(in srgb, var(--error) 12%, var(--card));
+      border-color: color-mix(in srgb, var(--error) 48%, transparent);
+    }
+    .tint-warning {
+      border-color: color-mix(in srgb, var(--warning) 48%, transparent);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[var(--background)] text-[var(--foreground)] antialiased">
+
+  <!-- Sticky App Header -->
+  <header class="sticky top-0 z-40 border-b border-[var(--border)] header-glass backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+      <!-- Top row: Brand + Search + Mastery -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight leading-tight">AutoAnatomy</h1>
+            <p class="text-xs text-[var(--muted-foreground)] truncate">Interactive car anatomy &amp; parts learning lab</p>
+          </div>
+        </div>
+
+        <!-- Search input -->
+        <div class="relative flex-1 min-w-[200px] max-w-md order-3 sm:order-2 w-full sm:w-auto">
+          <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="globalSearch"
+            type="search"
+            autocomplete="off"
+            placeholder="Search parts or symptoms (e.g. turbo, squeal, overheating)…"
+            class="w-full pl-9 pr-3 py-1.5 rounded-lg text-xs bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder,var(--muted-foreground))] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            aria-label="Search car parts or symptoms"
+          />
+          <div id="searchResults" class="hidden absolute left-0 right-0 mt-1.5 max-h-80 overflow-y-auto rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-xl z-50 divide-y divide-[var(--card-border)]"></div>
+        </div>
+
+        <!-- Theme toggle -->
+        <button id="themeToggleBtn" type="button" title="Toggle light/dark theme"
+          class="order-2 sm:order-3 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] shrink-0">
+          Theme
+        </button>
+        <!-- Mastery progress -->
+        <div class="flex items-center gap-3 order-2 sm:order-3 shrink-0">
+          <div class="text-right">
+            <div class="text-xs font-medium tabular-nums">
+              <span id="masteredCount">0</span>/<span id="totalPartsCount">32</span> mastered
+            </div>
+            <div class="w-24 sm:w-28 h-1.5 rounded-full bg-[var(--border)] overflow-hidden mt-1">
+              <div id="masteryBar" class="h-full rounded-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="tablist" aria-label="Main sections">
+        <button class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)]" role="tab" data-tab="explorer" aria-selected="true">
+          Cutaway Explorer
+        </button>
+        <button class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)]" role="tab" data-tab="simulators" aria-selected="false">
+          How It Works
+        </button>
+        <button class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)]" role="tab" data-tab="diagnose" aria-selected="false">
+          Diagnostic Lab
+        </button>
+        <button class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)]" role="tab" data-tab="quiz" aria-selected="false">
+          Quiz
+        </button>
+        <button class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)]" role="tab" data-tab="architecture" aria-selected="false">
+          Data Blueprint
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Vehicle Selector Strip (shared context across Explorer & Blueprint) -->
+    <section id="vehicleBar" class="space-y-3" aria-label="Select vehicle">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5" id="vehicleCards"></div>
+    </section>
+
+    <!-- ============ TAB 1: CUTAWAY EXPLORER ============ -->
+    <section id="tab-explorer" class="tab-panel animate-in space-y-4">
+      <!-- Controls bar: System filter chips + layer slider -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full" id="systemFilters" role="group" aria-label="Filter car systems"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 pt-2.5 border-t border-[var(--card-border)] text-xs">
+          <div class="flex items-center gap-3 flex-wrap">
+            <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+              <span>Body shell</span>
+              <input id="shellOpacity" type="range" min="0" max="100" value="38" class="w-24 sm:w-28" />
+              <span id="shellLabel" class="font-mono tabular-nums text-[var(--foreground)] w-14">Cutaway</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer select-none">
+              <input id="toggleLabels" type="checkbox" class="rounded accent-[var(--primary)]" checked />
+              <span>Callout labels</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)] cursor-pointer select-none">
+              <input id="toggleAbsent" type="checkbox" class="rounded accent-[var(--primary)]" />
+              <span>Show non-applicable parts</span>
+            </label>
+          </div>
+          <div id="activeCarQuickStats" class="flex items-center gap-3 text-[var(--muted-foreground)] tabular-nums flex-wrap"></div>
+        </div>
+      </div>
+
+      <!-- Main split layout: Cutaway SVG + Detail Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Cutaway stage -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="cutaway-stage border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-2.5 border-b border-[var(--card-border)] text-xs">
+              <span class="font-medium" id="stageTitle">Interactive Cutaway — Click any part to inspect</span>
+              <span class="text-[var(--muted-foreground)] tabular-nums" id="visiblePartsBadge">28 parts shown</span>
+            </div>
+            <div class="overflow-x-auto">
+              <svg id="carSvg" viewBox="0 0 920 400" class="w-full min-w-[640px] h-auto block select-none" role="img" aria-label="Interactive car cutaway diagram"></svg>
+            </div>
+            <div class="px-4 py-2.5 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <div class="flex flex-wrap items-center gap-3" id="systemLegend"></div>
+              <span class="italic">Tip: drag Body shell to X-Ray mode to see hidden parts.</span>
+            </div>
+          </div>
+
+          <!-- Compact Part Index under diagram for fast browsing / mobile tapping -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold">Parts in current view</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">Tap any part to inspect</span>
+            </div>
+            <div id="partsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Sticky Desktop Detail Panel -->
+        <aside id="detailPanel" class="hidden lg:block lg:col-span-4 sticky top-[128px] bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div id="detailContentDesktop"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ TAB 2: HOW IT WORKS (SIMULATORS & COMPARISONS) ============ -->
+    <section id="tab-simulators" class="tab-panel hidden animate-in space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- 4-Stroke Engine Simulator -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">4-Stroke Engine Cycle Simulator</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">How internal combustion turns fuel into rotation</p>
+            </div>
+            <span id="strokeBadge" class="px-2.5 py-1 rounded-md text-xs font-semibold tabular-nums bg-[var(--content)] border border-[var(--border)]">1. Intake</span>
+          </div>
+          <div class="p-4 flex flex-col items-center gap-3 flex-1">
+            <canvas id="engineCanvas" width="440" height="290" class="w-full max-w-[440px] rounded-lg border border-[var(--card-border)]"></canvas>
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-1.5">
+                <button id="enginePlayBtn" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">Pause</button>
+                <button id="engineStepBtn" class="px-3 py-1.5 rounded-lg font-medium border border-[var(--border)] hover:bg-[var(--content)]">Step Stroke</button>
+              </div>
+              <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+                Speed
+                <input id="engineSpeed" type="range" min="1" max="10" value="4" class="w-24" />
+                <span id="engineRpmLabel" class="font-mono tabular-nums text-[var(--foreground)] w-16 text-right">1200 rpm</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 w-full text-xs" id="strokeButtons">
+              <button data-stroke="0" class="stroke-btn px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium">Intake</button>
+              <button data-stroke="1" class="stroke-btn px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium">Compress</button>
+              <button data-stroke="2" class="stroke-btn px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium">Power</button>
+              <button data-stroke="3" class="stroke-btn px-2 py-1.5 rounded-lg border border-[var(--border)] font-medium">Exhaust</button>
+            </div>
+            <p id="strokeDesc" class="w-full text-xs leading-relaxed text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3"></p>
+          </div>
+        </div>
+
+        <!-- Power Flow Simulator (ICE vs EV vs Hybrid) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Energy Flow: ICE vs. Hybrid vs. EV</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Watch how power moves — and returns during braking</p>
+            </div>
+            <div class="flex items-center gap-1 bg-[var(--content)] p-0.5 rounded-lg border border-[var(--border)] text-xs" id="flowTypeBtns">
+              <button data-flowtype="ice" class="px-2.5 py-1 rounded-md font-medium">ICE</button>
+              <button data-flowtype="hev" class="px-2.5 py-1 rounded-md font-medium">Hybrid</button>
+              <button data-flowtype="ev" class="px-2.5 py-1 rounded-md font-medium">EV</button>
+            </div>
+          </div>
+          <div class="p-4 flex flex-col gap-3 flex-1">
+            <div class="rounded-lg border border-[var(--card-border)] bg-[var(--content)] p-2 overflow-x-auto">
+              <svg id="flowSvg" viewBox="0 0 460 245" class="w-full min-w-[320px] h-auto block"></svg>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs" id="flowStateBtns">
+              <button data-flowstate="accel" class="px-3 py-2 rounded-lg border border-[var(--border)] font-medium">Accelerate</button>
+              <button data-flowstate="cruise" class="px-3 py-2 rounded-lg border border-[var(--border)] font-medium">Cruise</button>
+              <button data-flowstate="brake" class="px-3 py-2 rounded-lg border border-[var(--border)] font-medium">Brake</button>
+            </div>
+            <p id="flowDesc" class="text-xs leading-relaxed text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3"></p>
+            <div class="grid grid-cols-3 gap-2 text-xs tabular-nums" id="flowMetrics"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Architecture Comparisons -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold">Side-by-Side Comparisons</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Understand engineering tradeoffs between common car architectures</p>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs" id="compareTabs"></div>
+        </div>
+        <div class="p-4" id="compareContent"></div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 3: DIAGNOSTIC LAB ============ -->
+    <section id="tab-diagnose" class="tab-panel hidden animate-in space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold tracking-tight">Diagnostic Lab: Find the Fault</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Read real-world driver symptoms, pick the failing part, and learn why it happens.</p>
+        </div>
+        <div class="text-xs tabular-nums px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+          Solved: <strong id="diagSolved">0</strong> / <span id="diagTotal">8</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-4 space-y-2" id="diagCaseList"></div>
+        <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl p-5" id="diagWorkspace"></div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 4: QUIZ ============ -->
+    <section id="tab-quiz" class="tab-panel hidden animate-in space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold tracking-tight">Knowledge Check</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Test yourself across systems, diagnostics, and EV vs. ICE differences.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <label class="text-[var(--muted-foreground)]" for="quizCategory">Topic:</label>
+          <select id="quizCategory" class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+            <option value="all">All Systems</option>
+            <option value="powertrain">Powertrain &amp; EV</option>
+            <option value="drivetrain">Drivetrain</option>
+            <option value="brakes">Brakes &amp; Suspension</option>
+            <option value="electrical">Electrical &amp; Cooling</option>
+          </select>
+        </div>
+      </div>
+      <div class="max-w-3xl bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 sm:p-6" id="quizCard"></div>
+    </section>
+
+    <!-- ============ TAB 5: DATA BLUEPRINT ============ -->
+    <section id="tab-architecture" class="tab-panel hidden animate-in space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold tracking-tight">How This Website Works Under the Hood</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">
+            AutoAnatomy follows the two-layer modular architecture: one shared library of universal automotive systems &amp; parts, combined with lightweight per-car overrides. That is how you scale from 4 cars to 40,000 trims without duplicating explanations.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="p-4 rounded-xl bg-[var(--content)] border border-[var(--card-border)] space-y-1.5">
+            <div class="font-semibold text-[var(--foreground)]">Layer 1 · Universal Parts</div>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">32 reusable part records with Beginner, Enthusiast, and Mechanic explanations, symptoms, lifespan, and cross-links. Stored once, rendered everywhere.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--content)] border border-[var(--card-border)] space-y-1.5">
+            <div class="font-semibold text-[var(--foreground)]">Layer 2 · Vehicle Modules</div>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">Each car declares its architecture (ICE, HEV, EV, Boxer), active part IDs, specs, and car-specific notes (e.g., CVT service, LFP charging, PDK layout).</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--content)] border border-[var(--card-border)] space-y-1.5">
+            <div class="font-semibold text-[var(--foreground)]">Upgrade Path · 3D &amp; Live APIs</div>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">Connect free NHTSA vPIC &amp; Recalls APIs for Make/Model/Year lookup, and swap the SVG cutaway for a Three.js / React Three Fiber <code class="px-1 rounded bg-[var(--card)]">.glb</code> model with matching mesh names.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold">Live Vehicle JSON Schema</h3>
+            <span class="text-xs text-[var(--muted-foreground)]" id="schemaCarLabel">Selected vehicle</span>
+          </div>
+          <pre id="schemaPreview" class="schema-pre rounded-lg p-3.5 text-xs leading-relaxed overflow-x-auto max-h-96"></pre>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <h3 class="text-sm font-semibold">Free Data Sources to Plug In Next</h3>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold">NHTSA vPIC API (Free · No Key)</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Decode any VIN or browse Make → Model → Year → Engine cylinder/displacement specs.</div>
+              <code class="block mt-1.5 text-[var(--link)] break-all">https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVin/{VIN}?format=json</code>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold">NHTSA Recalls &amp; Complaints API (Free)</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Surface real-world common failures per model/year right inside each part's detail card.</div>
+              <code class="block mt-1.5 text-[var(--link)] break-all">https://api.nhtsa.gov/recalls/recallsByVehicle?make=honda&amp;model=civic&amp;modelYear=2022</code>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+              <div class="font-semibold">EPA FuelEconomy.gov API (Free)</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">Real MPG, MPGe, drivetrain, transmission type, and EV range data.</div>
+              <code class="block mt-1.5 text-[var(--link)] break-all">https://www.fueleconomy.gov/ws/rest/vehicle/menu/year</code>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-[var(--muted-foreground)]">Saved mastery progress stays in your browser's localStorage.</span>
+            <button id="resetProgressBtn" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--error)] hover:bg-[var(--content)] font-medium">Reset progress</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Detail Sheet / Drawer (< lg screens) -->
+  <div id="mobileSheet" class="hidden fixed inset-0 z-50 lg:hidden sheet-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Part details">
+    <div class="w-full sm:max-w-lg max-h-[88vh] bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col shadow-2xl">
+      <div class="overflow-y-auto flex-1" id="detailContentMobile"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // LAYER 1: UNIVERSAL SYSTEMS TAXONOMY
+    // =========================================================================
+    const SYSTEMS = {
+      powertrain: { label: 'Powertrain', color: 'var(--chart-1)' },
+      drivetrain: { label: 'Drivetrain', color: 'var(--chart-2)' },
+      suspension: { label: 'Suspension & Steering', color: 'var(--chart-3)' },
+      electrical: { label: 'Electrical & ECU', color: 'var(--chart-4)' },
+      brakes:     { label: 'Brakes & Wheels', color: 'var(--chart-5)' },
+      cooling:    { label: 'Cooling & HVAC', color: 'var(--chart-6)' },
+      fuel:       { label: 'Fuel & Exhaust', color: 'var(--warning)' },
+      safety:     { label: 'Body & Safety', color: 'var(--muted-foreground)' }
+    };
+
+    // =========================================================================
+    // LAYER 2: VEHICLE PROFILES (Modular composition + car-specific overrides)
+    // =========================================================================
+    const VEHICLES = [
+      {
+        id: 'civic',
+        name: '2022 Honda Civic',
+        badge: 'ICE · Turbo',
+        subtitle: '1.5L I4 Turbo · CVT · FWD',
+        bodyStyle: 'sedan',
+        engineLayout: 'front-ice',
+        specs: { power: '180 hp', drivetrain: 'FWD', gearbox: 'CVT', efficiency: '36 mpg', weight: '2,940 lb' },
+        notes: [
+          'Change CVT fluid every ~30,000 mi — CVTs are sensitive to degraded fluid.',
+          'Direct-injected 1.5T engines can see mild fuel-oil dilution on frequent short cold trips.',
+          'Uses a single front-mounted transverse engine driving the front wheels only.'
+        ],
+        parts: [
+          'engine_block','turbocharger','spark_plugs','intake_manifold',
+          'transmission','driveshaft','differential','cv_axles',
+          'brake_rotor','brake_caliper','abs_module','master_cylinder',
+          'front_strut','rear_suspension','steering_rack','sway_bar',
+          'battery_12v','alternator','ecu','headlights_sensors',
+          'radiator','water_pump','heat_pump',
+          'fuel_tank','catalytic_converter','exhaust_muffler',
+          'airbags','crumple_zone'
+        ]
+      },
+      {
+        id: 'model3',
+        name: '2024 Tesla Model 3',
+        badge: 'EV · RWD',
+        subtitle: 'Single Motor · 60 kWh LFP · RWD',
+        bodyStyle: 'sedan',
+        engineLayout: 'ev',
+        specs: { power: '257 hp', drivetrain: 'RWD', gearbox: '1-Speed', efficiency: '132 MPGe', weight: '3,890 lb' },
+        notes: [
+          'No engine oil, spark plugs, alternator, catalytic converter, or exhaust system.',
+          'Regenerative braking handles ~85% of everyday slowing, so brake pads often last 80,000+ mi.',
+          'LFP battery chemistry prefers being charged to 100% regularly for accurate range calibration.'
+        ],
+        parts: [
+          'electric_motor','inverter','hv_battery',
+          'transmission','driveshaft','differential','cv_axles',
+          'brake_rotor','brake_caliper','abs_module','master_cylinder',
+          'front_strut','rear_suspension','steering_rack','sway_bar',
+          'battery_12v','ecu','headlights_sensors',
+          'radiator','water_pump','heat_pump',
+          'charge_port',
+          'airbags','crumple_zone'
+        ]
+      },
+      {
+        id: 'prius',
+        name: '2023 Toyota Prius',
+        badge: 'Hybrid · HEV',
+        subtitle: '2.0L I4 + E-Motors · e-CVT · FWD',
+        bodyStyle: 'prius',
+        engineLayout: 'hybrid',
+        specs: { power: '194 hp', drivetrain: 'FWD', gearbox: 'e-CVT', efficiency: '57 mpg', weight: '3,097 lb' },
+        notes: [
+          'Combines an Atkinson-cycle gas engine with two electric motor-generators via a planetary gearset.',
+          'Replaces traditional starter & alternator with the hybrid motor-generator and DC-DC converter.',
+          'High-voltage battery is small (~0.9 kWh) and recharges purely from braking and engine power.'
+        ],
+        parts: [
+          'engine_block','spark_plugs','intake_manifold','electric_motor','inverter','hv_battery',
+          'transmission','driveshaft','differential','cv_axles',
+          'brake_rotor','brake_caliper','abs_module','master_cylinder',
+          'front_strut','rear_suspension','steering_rack','sway_bar',
+          'battery_12v','ecu','headlights_sensors',
+          'radiator','water_pump','heat_pump',
+          'fuel_tank','catalytic_converter','exhaust_muffler',
+          'airbags','crumple_zone'
+        ]
+      },
+      {
+        id: 'porsche911',
+        name: '2024 Porsche 911',
+        badge: 'Sports · Rear-Engine',
+        subtitle: '3.0L Twin-Turbo Flat-6 · PDK · RWD',
+        bodyStyle: 'coupe',
+        engineLayout: 'rear-boxer',
+        specs: { power: '379 hp', drivetrain: 'RWD', gearbox: '8-Spd PDK', efficiency: '20 mpg', weight: '3,354 lb' },
+        notes: [
+          'Engine hangs behind the rear axle — gives massive traction under acceleration and a front trunk ("frunk").',
+          'Opposed Flat-6 (boxer) layout keeps the center of gravity extremely low for razor-sharp cornering.',
+          'Coolant still flows all the way from the front nose radiators back to the rear engine via underbody pipes.'
+        ],
+        parts: [
+          'engine_block','turbocharger','spark_plugs','intake_manifold',
+          'transmission','driveshaft','differential','cv_axles',
+          'brake_rotor','brake_caliper','abs_module','master_cylinder',
+          'front_strut','rear_suspension','steering_rack','sway_bar',
+          'battery_12v','alternator','ecu','headlights_sensors',
+          'radiator','water_pump','heat_pump',
+          'fuel_tank','catalytic_converter','exhaust_muffler',
+          'airbags','crumple_zone'
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // LAYER 1: UNIVERSAL PARTS ENCYCLOPEDIA (32 richly detailed parts)
+    // =========================================================================
+    const PARTS = [
+      // POWERTRAIN
+      {
+        id: 'engine_block',
+        name: 'Engine Block & Pistons',
+        system: 'powertrain',
+        shortRole: 'Turns fuel explosions into spinning force',
+        evEquivalentId: 'electric_motor',
+        beginner: 'Think of it like a bicycle pump running in reverse. Inside strong metal tubes (cylinders), tiny controlled explosions push pistons down — and those pistons turn a metal shaft (the crankshaft) that ultimately spins your wheels.',
+        enthusiast: 'Cylinder layout defines character: inline-4s are compact and smooth, flat-6 boxers cancel vibrations with a low center of gravity, and Atkinson-cycle engines trade low-end torque for peak thermal efficiency.',
+        mechanic: 'Cast aluminum block with iron/plasma-coated liners, reciprocating forged or cast pistons, compression & oil control rings, connecting rods, and a counterweighted crankshaft riding on pressurized plain bearings. Oil clearance typically 0.025–0.055 mm.',
+        symptoms: ['Blue or thick white exhaust smoke', 'Metallic knocking or ticking noise from bottom end', 'Severe loss of power or rough misfires', 'Oil mixing with coolant ("milkshake" under cap)'],
+        lifespan: '150,000–300,000+ mi (with regular oil changes)',
+        cost: '$3,500 – $9,000+ rebuilt/replaced',
+        related: ['spark_plugs', 'turbocharger', 'water_pump', 'transmission'],
+        overrides: {
+          civic: '1.5L L15B7 inline-4 DOHC mounted sideways up front. High compression (10.3:1) paired with a small quick-spooling turbocharger.',
+          prius: '2.0L M20A-FXS inline-4 running the high-efficiency Atkinson cycle (~41% thermal efficiency — one of the best ever put in a road car).',
+          porsche911: '3.0L twin-turbo Flat-6 ("boxer") mounted behind the rear axle. Horizontally opposed pistons cancel forces and lower center of gravity.'
+        }
+      },
+      {
+        id: 'turbocharger',
+        name: 'Turbocharger',
+        system: 'powertrain',
+        shortRole: 'Recycles exhaust gas to cram more air in',
+        evEquivalentId: 'inverter',
+        beginner: 'It acts like a lung booster. Hot exhaust leaving the engine spins one fan wheel, which spins a second fan wheel that forces extra fresh air into the engine — more air + more fuel = big power from a small engine.',
+        enthusiast: 'Delivers strong mid-range torque and better fuel economy during light cruising. Watch for "turbo lag" (the split-second wait for exhaust pressure to build boost) and always let hot turbos cool briefly after hard driving.',
+        mechanic: 'Dual-wheel radial turbine & compressor on a shared shaft supported by oil-cooled journal or ball bearings spinning at 100,000–250,000 RPM. Boost is regulated by a wastegate (internal/external) and protected by a bypass/blow-off valve.',
+        symptoms: ['High-pitched siren or dentist-drill whine under boost', 'Noticeable loss of acceleration / sluggish feel', 'Blue smoke from exhaust on deceleration or idle', 'Check engine light (underboost / overboost code)'],
+        lifespan: '100,000–180,000 mi',
+        cost: '$1,400 – $3,500',
+        related: ['engine_block', 'intake_manifold', 'exhaust_muffler', 'radiator'],
+        overrides: {
+          civic: 'Single small-frame turbo with an electronic wastegate running ~16.5 psi of boost for instant city responsiveness.',
+          porsche911: 'Two symmetrical water-cooled turbochargers (one per bank of 3 cylinders) with air-to-air intercoolers tucked behind the rear bumper.'
+        }
+      },
+      {
+        id: 'spark_plugs',
+        name: 'Spark Plugs & Ignition Coils',
+        system: 'powertrain',
+        shortRole: 'Fires the spark that ignites air & fuel',
+        beginner: 'Like tiny reusable barbecue lighters screwed into the top of each cylinder. Thousands of times per minute, they zap a crisp electrical spark at the exact millisecond fuel is squeezed tight.',
+        enthusiast: 'Heat range and gap affect combustion stability, especially on turbocharged engines running higher cylinder pressure. Worn plugs reduce throttle crispness and fuel economy long before they fail completely.',
+        mechanic: 'Coil-on-plug (COP) units step 12V up to 20,000–45,000V. Iridium-tipped plugs resist electrode erosion. Inspect ceramic insulator for tracking, oil fouling from valve cover gaskets, or lean-burn blistering.',
+        symptoms: ['Rough idle or shaking at stoplights', 'Hesitation or stumbling when accelerating', 'Engine misfire codes (P0300–P0306)', 'Hard starting in cold/damp weather'],
+        lifespan: '60,000–100,000 mi (iridium plugs)',
+        cost: '$150 – $450 (set)',
+        related: ['engine_block', 'ecu', 'battery_12v'],
+        overrides: {
+          civic: '4 iridium plugs with individual coil packs; turbocharged engines are extra sensitive to worn plug gaps.',
+          prius: '4 long-life iridium plugs that often last past 100k mi because the engine shuts off frequently in city traffic.',
+          porsche911: '6 plugs tucked tight next to the exhaust headers — requires extra labor time to access from beneath.'
+        }
+      },
+      {
+        id: 'intake_manifold',
+        name: 'Air Intake & Throttle Body',
+        system: 'powertrain',
+        shortRole: 'Filters and meters fresh air into the engine',
+        beginner: 'This is the engine\'s lungs and windpipe. The air filter catches dust and bugs, and a butterfly flap (throttle body) opens wider the harder you press the gas pedal.',
+        enthusiast: 'Runner length shapes where torque peaks — long runners boost low-RPM pull while short runners help high-RPM breathing. On turbo engines, this path also passes through an intercooler to chill compressed air.',
+        mechanic: 'Houses the MAF (Mass Air Flow) or MAP sensor measuring intake density, plus an electronic drive-by-wire throttle plate controlled by the ECU. Carbon buildup on direct-injection intake valves is a common long-term issue.',
+        symptoms: ['Erratic or surging idle speed', 'Whistling or hissing sound from engine bay (vacuum leak)', 'Sluggish throttle response / limp mode', 'Poor fuel economy'],
+        lifespan: 'Air filter: 15k–30k mi · Manifold: lifetime',
+        cost: '$30 (filter) · $400 – $1,200 (throttle/manifold)',
+        related: ['turbocharger', 'engine_block', 'ecu'],
+        overrides: {
+          civic: 'Includes an air-to-air intercooler right behind the lower front grille to cool turbocharged intake air.',
+          prius: 'Tuned for minimal pumping losses; the intake stays wide open while variable valve timing manages air volume.',
+          porsche911: 'Rear decklid intakes feed dual airboxes and twin intercoolers mounted directly above the flat-6.'
+        }
+      },
+      {
+        id: 'electric_motor',
+        name: 'Electric Traction Motor',
+        system: 'powertrain',
+        shortRole: 'Spins the wheels using magnetism — no fuel',
+        beginner: 'Instead of tiny explosions, it uses strong spinning magnets powered by electricity. Push the pedal and you get full silent power instantly — and when you lift off, it runs backward to recharge the battery.',
+        enthusiast: 'Produces peak torque from 0 RPM with >90% efficiency (vs ~30–40% for gas engines). Has only one major moving assembly (the rotor) instead of hundreds of reciprocating pistons and valves.',
+        mechanic: 'Typically a 3-phase Internal Permanent Magnet Synchronous Motor (IPM-SynRM) or AC induction motor. Stator coils are oil- or coolant-cooled. Hall/resolver sensors report exact rotor angle to the inverter.',
+        symptoms: ['Whining or grinding bearing noise under acceleration', 'Reduced power warning or "limp mode"', 'Vehicle refuses to shift into Drive (isolation fault)', 'Sudden loss of regenerative braking'],
+        lifespan: '250,000–500,000+ mi',
+        cost: '$2,500 – $6,000 (assembly)',
+        related: ['inverter', 'hv_battery', 'transmission'],
+        overrides: {
+          model3: 'Rear-mounted permanent-magnet synchronous reluctance motor (~257 hp) delivering instant RWD thrust.',
+          prius: 'Two electric motor-generators (MG1 starts the engine & generates electricity; MG2 drives the wheels and recovers braking energy).'
+        }
+      },
+      {
+        id: 'inverter',
+        name: 'Power Inverter (DC→AC)',
+        system: 'powertrain',
+        shortRole: 'Translates battery electricity for the motor',
+        beginner: 'Your battery stores steady electricity (DC), like a phone battery, while the motor speaks in rapidly pulsing waves (AC). The inverter is the ultra-fast translator controlling how smoothly and quickly you accelerate.',
+        enthusiast: 'Modern silicon-carbide (SiC) inverters waste far less energy as heat than older silicon chips, boosting both highway range and repeated full-throttle acceleration performance.',
+        mechanic: 'High-voltage PWM switching bridge using SiC MOSFETs or IGBTs converting 350–800V DC to variable-frequency 3-phase AC. Integrates tightly with coolant loop and often houses the DC-DC converter replacing the alternator.',
+        symptoms: ['Car shows HV system error and won\'t move', 'No cabin heat / coolant pump fault linked to inverter loop', 'Sudden drop in charging or regen capability'],
+        lifespan: '150,000–250,000+ mi',
+        cost: '$1,500 – $4,000',
+        related: ['electric_motor', 'hv_battery', 'charge_port', 'radiator'],
+        overrides: {
+          model3: 'Uses efficient Silicon-Carbide (SiC) MOSFETs mounted directly on top of the rear drive unit.',
+          prius: 'Compact Power Control Unit (PCU) under the hood that boosts battery voltage up to 650V for the motors.'
+        }
+      },
+      {
+        id: 'hv_battery',
+        name: 'High-Voltage Battery Pack',
+        system: 'powertrain',
+        shortRole: 'The EV\'s "fuel tank" of stored electricity',
+        beginner: 'Think of it like thousands of oversized phone batteries armored inside the floor of the car. Mounting it low between the axles makes the car feel heavy, planted, and hard to flip.',
+        enthusiast: 'Pack weight lowers the center of gravity below most sports cars, though it adds overall mass. Thermal conditioning (heating/cooling cells) protects longevity and enables fast DC charging.',
+        mechanic: 'Series-parallel cell modules (LFP, NMC, or NiMH) managed by a Battery Management System (BMS) balancing cell voltage within millivolts. Includes pyrotechnic disconnect fuse and HV interlock loop for crash safety.',
+        symptoms: ['Noticeable permanent drop in max range (degradation)', 'Much slower fast-charging speeds', 'Battery management warning / reduced power icon', 'Failure to charge past a low percentage'],
+        lifespan: '10–20 years / 150,000–300,000 mi',
+        cost: '$4,000 (hybrid) · $10,000 – $18,000 (EV pack)',
+        related: ['inverter', 'charge_port', 'heat_pump', 'electric_motor'],
+        overrides: {
+          model3: '60 kWh prismatic LFP (lithium iron phosphate) structural pack spanning the entire floor — durable and loves 100% charges.',
+          prius: 'Small ~0.9 kWh lithium-ion pack tucked safely under the rear seats; weighs a fraction of an EV battery.'
+        }
+      },
+
+      // DRIVETRAIN
+      {
+        id: 'transmission',
+        name: 'Transmission / Gearbox',
+        system: 'drivetrain',
+        shortRole: 'Matches motor speed to wheel speed',
+        beginner: 'Just like gears on a mountain bike let you climb steep hills easily or pedal fast downhill, the transmission changes gear ratios so the engine stays in its happy zone from 0 to highway speed.',
+        enthusiast: 'Gearbox choice defines a car\'s personality: manuals maximize engagement, dual-clutch (PDK) shifts in milliseconds, CVTs hold optimal RPM, and EVs only need one fixed gear because electric motors spin cleanly to 18,000 RPM.',
+        mechanic: 'Contains planetary gearsets (auto/e-CVT), steel push-belt & variator pulleys (CVT), dual wet clutches & twin input shafts (DCT), or fixed helical reduction gears (EV). Fluid heat management is the #1 longevity factor.',
+        symptoms: ['Slipping (engine revs rise without matching speed)', 'Harsh clunking or delayed shifts into Drive/Reverse', 'Shuddering or droning hum at steady speed', 'Red/amber transmission fluid leaking under car'],
+        lifespan: '120,000–250,000 mi (fluid changes crucial)',
+        cost: '$2,000 – $7,000+',
+        related: ['engine_block', 'electric_motor', 'differential', 'driveshaft'],
+        overrides: {
+          civic: 'Continuously Variable Transmission (CVT) using two variable-width pulleys and a metal push-belt for smooth, stepless acceleration.',
+          model3: 'Simple single-speed fixed reduction gear (~9:1 ratio) in a sealed oil bath — zero shifting, zero clutches to wear out.',
+          prius: 'Toyota e-CVT: a rock-solid planetary gearset blending gas engine + two electric motors with no belt or clutch at all.',
+          porsche911: '8-speed PDK dual-clutch gearbox: one clutch handles odd gears while the other pre-selects the next even gear for instant shifts.'
+        }
+      },
+      {
+        id: 'driveshaft',
+        name: 'Driveshaft / Power Shaft',
+        system: 'drivetrain',
+        shortRole: 'Transfers twisting force to the axle',
+        beginner: 'A spinning metal tube that carries muscle from the gearbox across to the differential and wheels — like the chain connecting bike pedals to the rear tire.',
+        enthusiast: 'On FWD and rear-engine cars, the gearbox connects nearly straight to the differential so there is no long shaft stealing cabin space. Front-engine RWD/AWD cars run a long balanced driveshaft down the center tunnel.',
+        mechanic: 'Tubular steel, aluminum, or carbon-fiber shaft balanced to avoid harmonic vibration. Uses U-joints or constant-velocity couplers and often a rubber flex-disc (guibo) and center support bearing.',
+        symptoms: ['Clunk when shifting from Park to Drive or Reverse', 'Deep humming vibration rising with road speed', 'Visible grease spray along underbody tunnel'],
+        lifespan: '100,000–200,000+ mi',
+        cost: '$450 – $1,200',
+        related: ['transmission', 'differential', 'cv_axles'],
+        overrides: {
+          civic: 'Compact transaxle layout — power goes directly to the front differential with no central driveshaft tunnel needed.',
+          model3: 'No center driveshaft — the motor sits directly between the rear wheels for a completely flat cabin floor.',
+          prius: 'Integrated front transaxle connects directly to the front half-shafts.',
+          porsche911: 'Rear transaxle bolts directly to the engine; only AWD Carrera 4 models add a forward driveshaft.'
+        }
+      },
+      {
+        id: 'differential',
+        name: 'Differential',
+        system: 'drivetrain',
+        shortRole: 'Lets left & right wheels turn different speeds',
+        beginner: 'When you take a corner, the outside wheel has to travel farther than the inside wheel. The differential lets both wheels stay powered while spinning at slightly different speeds so your tires don\'t hop or skid.',
+        enthusiast: 'Open diffs send power to the wheel with the *least* grip (great for daily driving, bad on ice or racetracks). Limited-slip diffs (LSD) or brake-based torque vectoring push power to the wheel that can actually use it.',
+        mechanic: 'Ring-and-pinion hypoid bevel gearset plus spider/side gears inside a fluid-filled housing. Requires periodic gear oil service (75W-90 / GL-5) and precise backlash tolerances.',
+        symptoms: ['Whining or howling noise that changes on/off throttle', 'Tire chirping or binding during tight low-speed turns', 'Oil puddle between the rear (or front) wheels'],
+        lifespan: '150,000+ mi',
+        cost: '$900 – $2,800',
+        related: ['transmission', 'cv_axles', 'driveshaft'],
+        overrides: {
+          civic: 'Integrated open front differential inside the CVT housing.',
+          model3: 'Open rear differential inside the motor drive unit; software traction control brakes a slipping wheel in milliseconds.',
+          prius: 'Open front differential integrated within the planetary e-CVT casing.',
+          porsche911: 'Rear differential paired with Porsche Torque Vectoring (PTV) to subtly brake the inside rear wheel during brisk cornering.'
+        }
+      },
+      {
+        id: 'cv_axles',
+        name: 'CV Axles & Rubber Boots',
+        system: 'drivetrain',
+        shortRole: 'Flexing shafts connecting differential to wheels',
+        beginner: 'Your wheels bounce up and down over bumps and swivel left and right to steer — CV axles are flexible jointed shafts that keep twisting the wheels cleanly at any angle.',
+        enthusiast: 'Notice how rubber CV boots protect precision steel balls packed in grease. Catching a torn boot early ($150–$250) saves the whole axle ($400–$800).',
+        mechanic: 'Inner tripod joint handles plunge (in-and-out suspension travel); outer Rzeppa ball-cage joint handles steering articulation up to ~45°. Packed with molybdenum disulfide grease.',
+        symptoms: ['Loud clicking or popping sound when turning sharply under gas', 'Thick dark grease flung onto the inside of the wheel rim', 'Shudder during hard acceleration'],
+        lifespan: '80,000–150,000 mi',
+        cost: '$300 – $750 per axle',
+        related: ['differential', 'front_strut', 'steering_rack'],
+        overrides: {
+          civic: 'Front CV axles carry both engine torque and full steering angles.',
+          model3: 'Heavy-duty rear half-shafts handle instant electric torque without steering articulation.',
+          prius: 'Front half-shafts designed for smooth low-friction rolling efficiency.',
+          porsche911: 'Short, stout rear half-shafts rated for launch-control shock loads.'
+        }
+      },
+
+      // BRAKES & WHEELS
+      {
+        id: 'brake_rotor',
+        name: 'Brake Rotors (Discs)',
+        system: 'brakes',
+        shortRole: 'Metal discs clamped to stop the wheels',
+        beginner: 'Every time you brake, heavy metal discs bolted to your wheels get squeezed by rough pads — turning your car\'s forward motion into heat so you slow down safely.',
+        enthusiast: 'Vented vanes pump cooling air between the disc faces to fight brake fade. Slotted or drilled rotors shed gas/water, though blank high-carbon iron rotors offer the best street longevity.',
+        mechanic: 'Cast gray iron (or carbon-ceramic on options) machined to minimal lateral runout (<0.05 mm). Always measure thickness against stamped minimum spec before resurfacing or replacing.',
+        symptoms: ['Steering wheel shakes when braking at highway speed (warped/deposits)', 'Deep grooves, rust lip, or metal-on-metal grinding', 'High-pitched squealing during gentle stops'],
+        lifespan: '40,000–70,000 mi (longer on EV/Hybrid)',
+        cost: '$250 – $700 per axle',
+        related: ['brake_caliper', 'abs_module', 'master_cylinder'],
+        overrides: {
+          civic: 'Vented front iron discs with solid rear discs sized for light daily weight.',
+          model3: 'Rarely heavily worked thanks to regenerative braking — occasional hard stops help keep light surface rust cleared off.',
+          prius: 'Lightly stressed iron discs; watch for rust buildup in salty climates because regen handles most braking.',
+          porsche911: 'Large cross-drilled vented rotors (330 mm+) engineered for repeated high-speed stops without fading.'
+        }
+      },
+      {
+        id: 'brake_caliper',
+        name: 'Brake Calipers & Pads',
+        system: 'brakes',
+        shortRole: 'Hydraulic clamps squeezing pads onto rotors',
+        beginner: 'Imagine giant C-clamps around the spinning brake discs. When you step on the pedal, fluid pressure squeezes the replaceable friction pads tightly against the metal disc.',
+        enthusiast: 'Floating single-piston calipers are light and cheap; fixed multi-piston calipers (4- or 6-piston) flex less and deliver firmer, more linear pedal feel for spirited driving.',
+        mechanic: 'Hydraulic piston(s) push inner/outer friction pads (ceramic, semi-metallic, or organic). Lubricate slide pins on floating calipers to prevent uneven taper wear and overheating drag.',
+        symptoms: ['Car pulls left or right while braking', 'High-pitched chirp from wear indicator tab', 'One wheel feels drastically hotter or smells burnt', 'Soft or dragging brake feel'],
+        lifespan: 'Pads: 30k–65k mi · Calipers: 100k+ mi',
+        cost: '$150 – $400 (pads) · $450 – $1,200 (calipers)',
+        related: ['brake_rotor', 'master_cylinder', 'abs_module'],
+        overrides: {
+          civic: 'Single-piston floating calipers with electronic rear parking brake actuator.',
+          model3: '4-piston fixed front calipers; brake pads frequently surpass 80,000–100,000 mi thanks to regen braking.',
+          prius: 'Blends friction pad clamping seamlessly with electric generator drag at low speeds.',
+          porsche911: '4-piston aluminum monobloc fixed calipers front and rear for crisp track-ready modulation.'
+        }
+      },
+      {
+        id: 'abs_module',
+        name: 'ABS & Stability Module',
+        system: 'brakes',
+        shortRole: 'Prevents wheel lockup and skids',
+        beginner: 'In a panic stop on wet or icy roads, tires lose grip if they stop spinning completely. ABS rapidly pumps the brakes up to 15+ times per second so you can stop shorter *and* still steer around obstacles.',
+        enthusiast: 'Modern Electronic Stability Control (ESC) uses the same pump to brake individual wheels automatically if the car begins to slide sideways (understeer or oversteer).',
+        mechanic: 'Combines hydraulic solenoid valve block, return pump motor, and ECU reading wheel-speed Hall sensors, steering-angle sensor, and yaw-rate accelerometer.',
+        symptoms: ['ABS and Traction Control lights stay illuminated on dash', 'Rapid buzzing/pulsing pedal during normal dry stops', 'Loss of cruise control or stability assist'],
+        lifespan: '120,000–200,000+ mi',
+        cost: '$600 – $1,600',
+        related: ['brake_caliper', 'master_cylinder', 'ecu', 'headlights_sensors'],
+        overrides: {
+          civic: 'Integrates ABS, ESC, Brake Hold, and automatic emergency braking support.',
+          model3: 'Coordinates friction braking with rear motor regen to prevent wheel lockup on slick roads.',
+          prius: 'Electronically controlled brake actuator ("brake-by-wire") managing regen-to-friction handoff.',
+          porsche911: 'Porsche Stability Management (PSM) tuned to allow playful slip before intervening in Sport mode.'
+        }
+      },
+      {
+        id: 'master_cylinder',
+        name: 'Master Cylinder & Booster',
+        system: 'brakes',
+        shortRole: 'Multiplies foot force into hydraulic pressure',
+        beginner: 'Your foot alone isn\'t strong enough to stop a 3,500-lb car. The booster helps multiply your push, and the master cylinder converts that push into pressurized fluid piped to all four wheels.',
+        enthusiast: 'Brake fluid is hygroscopic (absorbs water from air over time), lowering its boiling point and slowly softening pedal feel. Flush every 2–3 years for a crisp pedal.',
+        mechanic: 'Dual-circuit tandem piston assembly ensures one leaking line doesn\'t remove all four brakes. Uses DOT 3/4/5.1 fluid. Booster relies on engine intake vacuum or an electric pump (EV/turbo/hybrid).',
+        symptoms: ['Brake pedal slowly sinks to the floor while stopped', 'Spongy, mushy, or overly hard pedal', 'Fluid level drops with no visible leak at wheels'],
+        lifespan: '100,000–180,000 mi',
+        cost: '$350 – $950',
+        related: ['brake_caliper', 'abs_module', 'brake_rotor'],
+        overrides: {
+          civic: 'Uses a compact electric/vacuum-assisted brake booster paired with DOT 3 fluid.',
+          model3: 'Fully electric Bosch iBooster generates braking pressure with zero engine vacuum.',
+          prius: 'Electro-hydraulic pump accumulator builds reserve pressure the instant you open the driver\'s door.',
+          porsche911: 'Tuned for short travel and firm progressive feedback so heel-toe/trail braking feels effortless.'
+        }
+      },
+
+      // SUSPENSION & STEERING
+      {
+        id: 'front_strut',
+        name: 'Front Struts & Coil Springs',
+        system: 'suspension',
+        shortRole: 'Absorbs bumps and keeps tires glued to road',
+        beginner: 'Springs bounce when you hit a pothole; shock absorbers (dampers) stop the bouncing immediately so the car doesn\'t wobble like a trampoline down the highway.',
+        enthusiast: 'Spring rate sets body roll and ride stiffness; damper valving controls compression and rebound. Stiffer isn\'t always faster — on bumpy backroads, compliant dampers keep the tire planted.',
+        mechanic: 'MacPherson strut combines coil spring, gas-charged hydraulic shock, bump stop, and upper camber bearing mount into one structural steering pivot assembly.',
+        symptoms: ['Car bounces 2–3+ times after hitting a speed bump', 'Clunking sound over rough pavement', 'Nose dives dramatically when braking', 'Cupped or scalloped uneven tire wear'],
+        lifespan: '60,000–100,000 mi',
+        cost: '$550 – $1,400 per pair',
+        related: ['rear_suspension', 'sway_bar', 'steering_rack'],
+        overrides: {
+          civic: 'Classic MacPherson strut front suspension tuned for crisp city turn-in and comfort.',
+          model3: 'Double-wishbone aluminum front suspension — rare at this price, giving excellent camber control during cornering.',
+          prius: 'Softly sprung MacPherson struts engineered for smooth low-noise highway cruising.',
+          porsche911: 'Track-derived front struts with optional PASM adaptive dampers that stiffen in milliseconds.'
+        }
+      },
+      {
+        id: 'rear_suspension',
+        name: 'Rear Multi-Link Suspension',
+        system: 'suspension',
+        shortRole: 'Guides rear wheels independently over bumps',
+        beginner: 'Instead of one stiff bar linking both back wheels together, independent arms let the left rear tire hit a pothole without upsetting the right rear tire or shaking the whole cabin.',
+        enthusiast: 'Multi-link geometry lets engineers precisely dial in toe and camber as the wheel compresses, giving the rear end stability during fast sweeping turns and hard braking.',
+        mechanic: 'Typically 3 to 5 lateral and trailing steel/aluminum arms per side with rubber or spherical bushings, coil spring, and mono/twin-tube damper. Requires 4-wheel alignment after bushing/arm replacement.',
+        symptoms: ['Loose or "squirmy" rear end over highway expansion joints', 'Rapid inner-edge rear tire wear', 'Squeaking or thudding noises from rear wheel wells'],
+        lifespan: '80,000–140,000 mi',
+        cost: '$600 – $1,800',
+        related: ['front_strut', 'sway_bar', 'cv_axles'],
+        overrides: {
+          civic: 'Compact multi-link rear suspension with hydro-bushings for quiet highway composure.',
+          model3: '5-link independent rear suspension supporting the heavy rear drive unit and instant torque.',
+          prius: 'Double-wishbone style rear layout packaged around the low-mounted hybrid battery.',
+          porsche911: 'Wide 5-link aluminum rear axle with optional rear-axle steering for agility and high-speed stability.'
+        }
+      },
+      {
+        id: 'steering_rack',
+        name: 'Electric Power Steering Rack',
+        system: 'suspension',
+        shortRole: 'Turns steering wheel twists into wheel angles',
+        beginner: 'Inside a metal tube across the front of the car, a small gear slides a toothed bar left and right when you turn the wheel — assisted by an electric motor so parking feels effortless with one hand.',
+        enthusiast: 'Modern Electric Power Steering (EPS) saves fuel over old hydraulic pumps and lets cars steer themselves for lane-keeping, though tuning natural road feedback is an art form.',
+        mechanic: 'Rack-and-pinion gear housing paired with torque/angle sensors, brushless assist motor, inner tie rods, and outer tie rod ends. Always inspect rubber boots for tears causing gritty internal wear.',
+        symptoms: ['Heavy, jerky, or wandering steering feel', 'Loose dead-zone in center of steering wheel', 'Knocking sound when wiggling wheel parked', 'EPS warning light on dashboard'],
+        lifespan: '120,000–200,000+ mi',
+        cost: '$900 – $2,600',
+        related: ['front_strut', 'cv_axles', 'headlights_sensors'],
+        overrides: {
+          civic: 'Dual-pinion EPS offering notably direct, communicative feedback for a compact sedan.',
+          model3: 'Quick-ratio EPS rack (2.0 turns lock-to-lock) powering Autopilot lane-centering assist.',
+          prius: 'Light, easy-maneuvering EPS calibrated for minimal energy draw.',
+          porsche911: 'Benchmarked EPS rack tuned with razor-sharp off-center response and genuine surface texture.'
+        }
+      },
+      {
+        id: 'sway_bar',
+        name: 'Anti-Roll (Sway) Bar & Control Arms',
+        system: 'suspension',
+        shortRole: 'Limits body lean when cornering',
+        beginner: 'A twisted spring bar tying the left and right wheels together. When the car leans right in a turn, the bar fights back and pulls the car flat again — keeping you upright in your seat.',
+        enthusiast: 'Stiffening the rear sway bar shifts cornering balance toward oversteer (more rotation); stiffening the front shifts toward understeer (more stability). Control arms locate each wheel solidly.',
+        mechanic: 'Spring-steel torsion bar attached via rubber D-bushings and ball-joint end links. Control arms use vulcanized rubber bushings and pressed ball joints that wear out and create steering play.',
+        symptoms: ['Rattling/clunking over small bumps (bad end links)', 'Excessive leaning/rolling in curves', 'Clunk when shifting weight left-to-right'],
+        lifespan: 'End links: 50k–90k mi · Bar: lifetime',
+        cost: '$120 – $350 (links/bushings) · $300 – $800 (arms)',
+        related: ['front_strut', 'rear_suspension', 'steering_rack'],
+        overrides: {
+          civic: 'Hollow tubular steel front & rear bars keep unsprung weight low.',
+          model3: 'Paired with low battery weight so body roll stays astonishingly flat even on normal springs.',
+          prius: 'Modest bar stiffness keeping ride plush over broken city pavement.',
+          porsche911: 'Thick forged bars (with optional PDCC active hydraulic roll stabilization on higher trims).'
+        }
+      },
+
+      // ELECTRICAL & ECU
+      {
+        id: 'battery_12v',
+        name: '12V Auxiliary Battery',
+        system: 'electrical',
+        shortRole: 'Wakes up computers, lights & locks',
+        beginner: 'Even electric cars still carry a small familiar 12V battery! On gas cars it cranks the starter motor; on EVs and hybrids it powers door locks, headlights, screens, and switches on the main high-voltage battery.',
+        enthusiast: 'A dying 12V battery is the #1 cause of bizarre "ghost" warning lights across every sensor in modern cars — always voltage-test the battery first before chasing complex faults.',
+        mechanic: 'Lead-acid, AGM, or 12V/16V Li-ion pack. Resting voltage should read ~12.6V (lead-acid) off and 13.8–14.4V while charging via alternator or DC-DC converter.',
+        symptoms: ['Slow cranking or rapid clicking on startup', 'Random dashboard error messages after sitting overnight', 'Dim interior/exterior lights with engine off', 'Dead key-fob entry / unresponsive screen'],
+        lifespan: '3–6 years (longer for Li-ion)',
+        cost: '$140 – $380',
+        related: ['alternator', 'ecu', 'headlights_sensors'],
+        overrides: {
+          civic: 'Standard AGM/flooded 12V battery mounted in the front engine bay.',
+          model3: 'Modern 16V lithium-ion low-voltage battery tucked beneath the frunk cowl — lasts far longer than lead-acid.',
+          prius: 'Compact AGM 12V battery located cleanly in the rear trunk area to free up under-hood space.',
+          porsche911: 'Lightweight battery stored inside the front luggage compartment ("frunk") to balance weight.'
+        }
+      },
+      {
+        id: 'alternator',
+        name: 'Alternator',
+        system: 'electrical',
+        shortRole: 'Recharges the 12V battery while driving',
+        evEquivalentId: 'inverter',
+        beginner: 'A mini electric generator spun by a rubber belt off the engine. It keeps your headlights, radio, AC blower, and computer running while keeping the 12V battery topped up.',
+        enthusiast: 'Smart alternators decouple or reduce output under hard acceleration to free up a couple horsepower and save fuel — recharging aggressively while you coast instead.',
+        mechanic: 'Belt-driven 3-phase rotor/stator generator with internal diode rectifier bridge and voltage regulator (target 13.8–14.6V DC). Driven by the serpentine belt alongside the AC compressor.',
+        symptoms: ['Red battery icon lights up while driving', 'Headlights noticeably dim or flicker with RPM', 'Whining bearing or squealing serpentine belt', 'Battery dies shortly after jump-starting'],
+        lifespan: '80,000–150,000 mi',
+        cost: '$450 – $950',
+        related: ['battery_12v', 'ecu', 'water_pump'],
+        overrides: {
+          civic: 'Smart ELD-controlled alternator mounted cleanly on the front side of the inline-4 block.',
+          porsche911: 'High-output alternator mounted deep in the rear engine bay to power track fans and electronics.'
+        }
+      },
+      {
+        id: 'ecu',
+        name: 'ECU / Vehicle Control Computer',
+        system: 'electrical',
+        shortRole: 'The brain coordinating every sensor & actuator',
+        beginner: 'Think of it as the car\'s autopilot brain. Dozens of sensors report temperature, speed, oxygen, and pedal pressure hundreds of times per second — and the ECU instantly decides exactly how much fuel, spark, or electric power to deliver.',
+        enthusiast: 'Software tuning ("flash tunes") rewrites ECU fuel, ignition timing, and boost maps — unlocking extra power, though pushing beyond factory margins increases heat and wear.',
+        mechanic: 'Multi-node microcontroller communicating over high-speed CAN/Ethernet buses with ABS, TCM, BMS, and body modules. Exposes standardized diagnostic trouble codes (DTCs) through the OBD-II port under the dash.',
+        symptoms: ['Persistent Check Engine Light with multiple sensor codes', 'Car suddenly cuts into "limp home" speed cap', 'Engine/system won\'t wake up or recognize key', 'Erratic shifting or gauge dropouts'],
+        lifespan: '150,000+ mi (usually vehicle lifetime)',
+        cost: '$600 – $2,000',
+        related: ['headlights_sensors', 'spark_plugs', 'battery_12v', 'abs_module'],
+        overrides: {
+          civic: 'Bosch/Keihin Engine Control Module managing VTEC valve timing, direct injection, and boost.',
+          model3: 'Unified central vehicle computer running infotainment, driver assist vision, and thermal logic with OTA updates.',
+          prius: 'Hybrid Vehicle ECU arbitrates seamlessly between gas engine, MG1, MG2, and regenerative brakes.',
+          porsche911: 'High-speed DME computer orchestrating twin turbos, variable cam lift, and chassis systems.'
+        }
+      },
+      {
+        id: 'headlights_sensors',
+        name: 'LED Headlights & ADAS Sensors',
+        system: 'electrical',
+        shortRole: 'Illuminates the road & watches for hazards',
+        beginner: 'More than just flashlights — hidden behind the front badge, windshield, and bumper are radar waves and cameras that spot cars, pedestrians, and lane lines to warn you or brake automatically.',
+        enthusiast: 'Adaptive LED matrix headlights shape light beams around oncoming traffic, while bumper-mounted sensors require careful recalibration after even minor fender-benders.',
+        mechanic: 'Solid-state LED projectors with cooling fans/heatsinks; ADAS suite blends forward monocular/stereo cameras, 77 GHz millimeter-wave radar, and ultrasonic parking transducers.',
+        symptoms: ['Adaptive cruise / lane keep unavailable warning', 'One headlight flickers or DRL strip turns yellow/dim', 'False collision warnings (often dirty lens or miscalibration)'],
+        lifespan: 'LEDs: 10+ years · Sensors: vehicle lifetime',
+        cost: '$400 – $2,200 (LED assembly or sensor calibration)',
+        related: ['ecu', 'abs_module', 'steering_rack'],
+        overrides: {
+          civic: 'Honda Sensing suite uses a wide-angle windshield camera plus sleek reflector LED headlamps.',
+          model3: 'Vision-first Tesla Vision architecture relying on high-resolution cameras mounted all around the body.',
+          prius: 'Toyota Safety Sense 3.0 combining windshield camera and front grille radar.',
+          porsche911: 'Optional PDLS+ matrix LED headlights that bend light directly into tight mountain corners.'
+        }
+      },
+
+      // COOLING & HVAC
+      {
+        id: 'radiator',
+        name: 'Radiator & Cooling Fans',
+        system: 'cooling',
+        shortRole: 'Dumps excess heat into the rushing air',
+        beginner: 'Like a hot mug of coffee cooling down faster when you blow across it — hot liquid from the engine (or EV battery) flows through paper-thin metal fins behind the grille while wind and fans pull the heat out.',
+        enthusiast: 'Notice EVs still have radiators! They just cool the inverter, motor, and fast-charging battery pack instead of combustion cylinders. Active grille shutters close at speed to cut drag.',
+        mechanic: 'Aluminum core with plastic or welded end tanks, pressurized cap (~1.1–1.5 bar raises boiling point), and PWM electric puller fans. Blocked fins or cracked plastic necks are the most common failure points.',
+        symptoms: ['Temperature gauge creeping past midpoint into red', 'Sweet syrupy smell & green/pink/orange puddles under front', 'Cooling fan never spins on hot idle (AC blows warm stopped)', 'Steam rising from hood'],
+        lifespan: '100,000–160,000 mi',
+        cost: '$450 – $1,200',
+        related: ['water_pump', 'engine_block', 'heat_pump', 'turbocharger'],
+        overrides: {
+          civic: 'Stacked front core: AC condenser up front, engine radiator behind it, separate intercooler below.',
+          model3: 'Compact front radiator cools the battery pack and rear motor inverter — crucial during Supercharging.',
+          prius: 'Dual-loop cooling system serving both the gas engine and the hybrid inverter electronics.',
+          porsche911: 'Three radiators hidden in the *front* bumper, feeding coolant through long pipes back to the rear engine.'
+        }
+      },
+      {
+        id: 'water_pump',
+        name: 'Water Pump & Thermostat',
+        system: 'cooling',
+        shortRole: 'Circulates coolant and controls ideal temp',
+        beginner: 'The water pump is the heart pushing cooling liquid around in a loop; the thermostat is a smart door that stays closed on cold mornings so the car warms up quickly, then opens to stop it from overheating.',
+        enthusiast: 'Electric water pumps (standard on EVs/hybrids and modern ICE cars) keep circulating coolant *even after* you park to protect hot turbochargers and cut parasitic drag.',
+        mechanic: 'Centrifugal impeller driven by timing/serpentine belt or brushless electric motor. Mechanical seals leak from the weep hole before full bearing seizure; stuck-closed thermostats cause rapid overheat spikes.',
+        symptoms: ['Overheating quickly in traffic then cooling at speed', 'Coolant leak / crusted residue near pulley or weep hole', 'Whining/grinding noise from pump bearing', 'Heater blows cold even after long drive'],
+        lifespan: '60,000–120,000 mi',
+        cost: '$450 – $1,100',
+        related: ['radiator', 'engine_block', 'heat_pump'],
+        overrides: {
+          civic: 'Belt-driven mechanical water pump; coolant flush recommended around 100k mi.',
+          model3: 'Dual electric coolant pumps managed by the "Octovalve" thermal manifold.',
+          prius: 'Electric engine water pump eliminates a belt and allows precise warm-up for fuel efficiency.',
+          porsche911: 'Rear-mounted mechanical/switchable pump circulating coolant through 16+ feet of underbody tubing.'
+        }
+      },
+      {
+        id: 'heat_pump',
+        name: 'HVAC & Heat Pump Unit',
+        system: 'cooling',
+        shortRole: 'Keeps passengers — and EV batteries — cozy',
+        beginner: 'Your cabin\'s air conditioner and heater. Gas cars get free cabin heat from engine warmth; EVs use a clever reversible fridge ("heat pump") to move warmth inside efficiently without draining the battery.',
+        enthusiast: 'A good heat pump can cut winter EV range loss by 15–30% compared to old toaster-style resistive heaters by moving ~3x more heat energy per watt consumed.',
+        mechanic: 'Vapor-compression refrigerant loop (R-1234yf), electric or belt-driven compressor, evaporator/condenser cores, expansion valves, and cabin air filter. Multi-way valves scavenge waste motor/inverter heat.',
+        symptoms: ['AC blows warm or only cools while moving', 'Weak airflow or musty smell (clogged cabin filter)', 'Windows fog up rapidly in rain', 'Unusual buzzing/clicking from dashboard blend doors'],
+        lifespan: 'Compressor: 80k–150k mi · Filter: 15k mi',
+        cost: '$35 (cabin filter) · $800 – $2,400 (AC/heat pump)',
+        related: ['radiator', 'hv_battery', 'water_pump'],
+        overrides: {
+          civic: 'Belt-driven AC compressor with heater core tapping warm engine coolant.',
+          model3: 'Ingenious Octovalve heat pump scavenging heat from the motor, inverter, and battery to warm the cabin.',
+          prius: 'Electric AC compressor lets air conditioning keep blowing cold even when the gas engine shuts off at lights.',
+          porsche911: 'Front-mounted condensers with compact cabin blower behind the dash; high airflow needed in summer.'
+        }
+      },
+
+      // FUEL & EXHAUST
+      {
+        id: 'fuel_tank',
+        name: 'Fuel Tank & Fuel Pump',
+        system: 'fuel',
+        shortRole: 'Stores gasoline and pumps it under pressure',
+        evEquivalentId: 'hv_battery',
+        beginner: 'A shielded plastic container tucked safely under the rear seats to avoid crash zones. An electric pump submerged inside keeps gasoline quietly flowing up to the engine.',
+        enthusiast: 'Submerging the fuel pump inside gasoline keeps it cool and quiet — constantly running on "E" shortens pump life by letting it heat up and suck bottom sediment.',
+        mechanic: 'Blow-molded HDPE tank with EVAP charcoal canister trapping fuel vapors. In-tank brushless pump feeds a high-pressure engine-driven pump (100–350 bar) on direct-injection engines.',
+        symptoms: ['Cranks strongly but refuses to start', 'Whining/buzzing hum from under the rear seats', 'Sputtering/loss of power going uphill or low on gas', 'Strong raw gasoline odor around rear fender'],
+        lifespan: 'Pump: 100,000–180,000 mi · Tank: lifetime',
+        cost: '$450 – $1,100 (fuel pump)',
+        related: ['engine_block', 'catalytic_converter', 'ecu'],
+        overrides: {
+          civic: '12.4-gallon tank giving ~440 mi highway range.',
+          prius: '11.3-gallon tank delivering 550–640 mi between fill-ups thanks to hybrid efficiency.',
+          porsche911: '16.9-gallon tank mounted low up *front* between the axle centerline to improve weight balance.'
+        }
+      },
+      {
+        id: 'charge_port',
+        name: 'Charge Port & Onboard Charger',
+        system: 'fuel',
+        shortRole: 'Refills the EV battery from wall or fast charger',
+        evEquivalentId: 'fuel_tank',
+        beginner: 'The electric equivalent of a gas filler door! Home AC chargers send power through an onboard converter inside the car; highway DC Fast Chargers bypass it and pour power straight into the battery.',
+        enthusiast: 'Pay attention to charging curves: batteries charge blindingly fast from 10%→60%, then taper down gently to protect cell chemistry as they approach 100%.',
+        mechanic: 'Combines NACS/CCS receptacle, motorized latch, thermal pins, pilot-signal handshake controller, and 7.4–11.5 kW AC-to-DC onboard rectifier. DC fast charging closes high-voltage contactors directly.',
+        symptoms: ['Charge door fails to unlock/release cable', 'Charging interrupts or drops to minimal kW', 'Warm/melting smell at plug (stop charging immediately)', 'Vehicle reports AC works but DC fast charging fails'],
+        lifespan: 'Vehicle lifetime (150,000+ mi)',
+        cost: '$450 – $1,800',
+        related: ['hv_battery', 'inverter', 'ecu'],
+        overrides: {
+          model3: 'Sleek NACS port integrated seamlessly into the left taillight cluster — supports up to 170 kW DC fast charging on the RWD LFP pack.'
+        }
+      },
+      {
+        id: 'catalytic_converter',
+        name: 'Catalytic Converter',
+        system: 'fuel',
+        shortRole: 'Cleans toxic exhaust gases before they exit',
+        beginner: 'An expensive honeycomb filter lined with precious metals (platinum, palladium, rhodium) that sparks chemical reactions to turn harmful smog gases into mostly harmless water vapor, nitrogen, and CO₂.',
+        enthusiast: 'Only works properly once glowing hot (~400–800°C). Raw unburned fuel from bad spark plugs can melt the ceramic honeycomb internally and choke exhaust flow.',
+        mechanic: 'Three-way catalyst monitored by upstream (air-fuel) and downstream (efficiency) O₂ sensors. Code P0420 flags reduced oxygen storage capacity; verify engine misfires/oil burning before replacing.',
+        symptoms: ['Rotten-egg (sulfur) smell after hard driving', 'Rattling sound underneath car (broken honeycomb)', 'Severe power loss / engine suffocating at highway speed', 'Check Engine Light (P0420)'],
+        lifespan: '100,000–150,000+ mi',
+        cost: '$900 – $2,800',
+        related: ['exhaust_muffler', 'spark_plugs', 'engine_block'],
+        overrides: {
+          civic: 'Close-coupled right after the turbocharger so it heats up within seconds of cold start.',
+          prius: 'Extra-valuable platinum/rhodium loading for ultra-low emissions — unfortunately a common target for theft.',
+          porsche911: 'Twin compact high-flow metal-substrate cats tucked tight beside the rear turbo outlets.'
+        }
+      },
+      {
+        id: 'exhaust_muffler',
+        name: 'Exhaust Manifold & Muffler',
+        system: 'fuel',
+        shortRole: 'Directs hot gas safely out & shapes engine sound',
+        beginner: 'A metal plumbing path guiding hot smelly gases safely out the back of the car so none seep into the cabin, with a baffled drum (muffler) that quiets the booming engine explosions down to a smooth hum.',
+        enthusiast: 'Pipe diameter, header length, and resonator tuning completely transform a car\'s sound note — from quiet commuter hushes to the iconic metallic flat-6 wail of a 911.',
+        mechanic: 'Stainless or aluminized steel piping hung on rubber vibration isolators. Exhaust leaks upstream of the O₂ sensor skew fuel trims rich; rust holes appear fastest in salted winter regions.',
+        symptoms: ['Suddenly loud roaring/lawnmower noise from underneath', 'Metallic buzzing/rattling heat shields', 'Exhaust fumes noticeable inside cabin (urgent safety risk)', 'Visible hanging pipe or rusted flange'],
+        lifespan: '80,000–150,000+ mi (longer for stainless)',
+        cost: '$300 – $1,400',
+        related: ['catalytic_converter', 'turbocharger', 'engine_block'],
+        overrides: {
+          civic: 'Integrated cylinder-head exhaust manifold funnels into a single quiet tucked-away rear muffler.',
+          prius: 'Uses an exhaust-heat recovery chamber to warm engine coolant faster in winter.',
+          porsche911: 'Very short twin-bank exhaust headers feed straight into dual rear muffler cans and center/wide outlets.'
+        }
+      },
+
+      // BODY & SAFETY
+      {
+        id: 'airbags',
+        name: 'Airbags & Seatbelt Pretensioners',
+        system: 'safety',
+        shortRole: 'Cushions passengers in milliseconds during a crash',
+        beginner: 'Hidden soft cushions packed inside the steering wheel, dash, doors, and roof pillars. If accelerometers detect a serious impact, pyrotechnic inflators blow them up faster than you can blink — while seatbelts cinch you snugly into position.',
+        enthusiast: 'Airbags work *with* seatbelts, never instead of them. Never rest feet on the passenger dashboard or place loose hard objects over an airbag cover.',
+        mechanic: 'Controlled by the Supplemental Restraint System (SRS) module with backup capacitor in case battery disconnects during impact. Side curtain, knee, and torso bags deploy selectively based on crash angle & occupancy sensors.',
+        symptoms: ['SRS / Airbag warning light illuminated continuously', 'Horn or steering-wheel buttons stop working (bad clockspring)', 'Retracted/locked seatbelt after minor impact'],
+        lifespan: '10–15+ years (single use if deployed)',
+        cost: '$400 – $1,200 per module (non-crash) · $3,000+ post-crash',
+        related: ['crumple_zone', 'ecu', 'battery_12v'],
+        overrides: {
+          civic: '10 airbags including rear side-impact and next-gen front passenger bag shaped to reduce head rotation.',
+          model3: '8 airbags paired with rigid cabin roof pillars rated for very high rollover strength.',
+          prius: '8 airbags integrated with Toyota Safety Sense pre-collision seatbelt tensioning.',
+          porsche911: '6 airbags including head/thorax door-mounted modules tailored for low sports-car seating.'
+        }
+      },
+      {
+        id: 'crumple_zone',
+        name: 'Safety Cell & Crumple Zones',
+        system: 'safety',
+        shortRole: 'Bends softly up front while shielding the cabin',
+        beginner: 'Old steel cars didn\'t bend — so the passengers absorbed the shock! Modern cars are built like an egg carton: soft accordion zones up front and back smash slowly to soak up crash energy, while a super-strong steel cage surrounds you.',
+        enthusiast: 'High-strength boron steel and bonded aluminum simultaneously boost torsional stiffness (sharper handling, fewer squeaks) *and* crash protection without ballooning weight.',
+        mechanic: 'Multi-phase hot-stamped ultra-high-strength steel (UHSS) A/B-pillars, softer hydroformed aluminum/mild-steel front rails, and sacrificial crash cans behind bumper covers. Structural repairs require OEM welding procedures.',
+        symptoms: ['Uneven door/hood panel gaps after a bump', 'Car refuses to hold a proper 4-wheel alignment', 'Wind or water leaks around pillar seals'],
+        lifespan: 'Vehicle lifetime (single major impact)',
+        cost: 'Major body-shop repair ($2,000 – $15,000+)',
+        related: ['airbags', 'front_strut', 'headlights_sensors'],
+        overrides: {
+          civic: 'Honda ACE™ front body structure disperses frontal crash forces around the cabin.',
+          model3: 'Ultra-rigid floor battery enclosure adds tremendous side-impact resistance and torsional rigidity.',
+          prius: 'TNGA platform uses ring-shaped high-tensile steel framing around the passenger cell.',
+          porsche911: 'Aluminum-steel hybrid shell engineered for extreme stiffness — the rear engine acts safely outside the cabin cell.'
+        }
+      }
+    ];
+
+    const PART_MAP = Object.fromEntries(PARTS.map(p => [p.id, p]));
+    const VEHICLE_MAP = Object.fromEntries(VEHICLES.map(v => [v.id, v]));
+
+    // =========================================================================
+    // DIAGNOSTIC LAB SCENARIOS
+    // =========================================================================
+    const DIAG_CASES = [
+      {
+        id: 'd1',
+        title: 'Clicking when turning sharply',
+        difficulty: 'Beginner',
+        car: '2022 Honda Civic',
+        clues: [
+          'Rhythmic "click-click-click-click" sound only when pulling out of a parking spot at full lock.',
+          'Quiet when driving straight on the highway.',
+          'Grease splatters noticed on the inner barrel of the front-left wheel.'
+        ],
+        hint: 'Look at the flexible jointed shaft sending power to the steering front wheels.',
+        options: ['cv_axles', 'brake_rotor', 'alternator', 'sway_bar'],
+        answer: 'cv_axles',
+        explanation: 'A torn rubber CV boot flings out protective grease, letting dirt grind the outer Rzeppa joint. Under full steering angle the worn balls click rhythmically under load.'
+      },
+      {
+        id: 'd2',
+        title: 'Sweet smell & temperature spike',
+        difficulty: 'Beginner',
+        car: '2022 Honda Civic',
+        clues: [
+          'Temperature gauge climbs into the red only while sitting in slow stop-and-go traffic.',
+          'Sweet syrupy smell coming from behind the front grille.',
+          'Air blowing from cabin heater briefly turns lukewarm.'
+        ],
+        hint: 'Which front-mounted component sheds heat into passing airflow?',
+        options: ['radiator', 'catalytic_converter', 'brake_caliper', 'steering_rack'],
+        answer: 'radiator',
+        explanation: 'Low coolant from a radiator leak or a dead cooling fan leaves the engine unable to dump heat when stopped. Highway wind cools it temporarily until coolant drops too low.'
+      },
+      {
+        id: 'd3',
+        title: 'Brake pedal slowly sinks to floor',
+        difficulty: 'Intermediate',
+        car: '2023 Toyota Prius',
+        clues: [
+          'Holding the car stopped at a red light, the brake pedal gradually creeps downward.',
+          'Brake feel is spongy even though pads look thick.',
+          'Fluid level inside the reservoir hasn\'t dropped externally.'
+        ],
+        hint: 'Internal fluid bypass inside the hydraulic unit your pedal pushes directly.',
+        options: ['master_cylinder', 'brake_rotor', 'cv_axles', 'abs_module'],
+        answer: 'master_cylinder',
+        explanation: 'Worn internal rubber cup seals inside the master cylinder allow pressurized fluid to slip back behind the piston — losing pressure with zero external puddle.'
+      },
+      {
+        id: 'd4',
+        title: 'High-pitched siren under acceleration',
+        difficulty: 'Intermediate',
+        car: '2024 Porsche 911',
+        clues: [
+          'Whistling/siren pitch rises rapidly the moment you press firmly on the throttle.',
+          'Acceleration feels noticeably flatter than usual.',
+          'Puff of blue oil smoke visible on lift-off.'
+        ],
+        hint: 'Spinning exhaust-driven air compressor running at 150,000+ RPM.',
+        options: ['turbocharger', 'alternator', 'water_pump', 'differential'],
+        answer: 'turbocharger',
+        explanation: 'Worn turbo shaft bearings let oil slip past the seal into hot piping and cause the compressor wheel to whine like a siren while failing to build full boost.'
+      },
+      {
+        id: 'd5',
+        title: 'Rotten-egg smell & rattling underneath',
+        difficulty: 'Intermediate',
+        car: '2023 Toyota Prius',
+        clues: [
+          'Check Engine Light displays code P0420.',
+          'Faint sulfur smell after climbing a steep highway grade.',
+          'Metallic rattle beneath the cabin floor when tapping the exhaust cold.'
+        ],
+        hint: 'The precious-metal honeycomb device cleaning toxic exhaust gases.',
+        options: ['catalytic_converter', 'fuel_tank', 'airbags', 'heat_pump'],
+        answer: 'catalytic_converter',
+        explanation: 'When the ceramic honeycomb inside the catalytic converter breaks loose or gets poisoned by oil/misfires, it rattles, loses conversion efficiency (P0420), and leaves un-oxidized sulfur compounds smelling like rotten eggs.'
+      },
+      {
+        id: 'd6',
+        title: 'Car dead overnight with ghost warnings',
+        difficulty: 'Beginner',
+        car: '2024 Tesla Model 3',
+        clues: [
+          'Main high-voltage battery showed 74% yesterday evening.',
+          'This morning the screen is black, door handles won\'t wake up, and jumper posts are needed.',
+          'Last week random ABS, sensor, and parking alerts flashed briefly on startup.'
+        ],
+        hint: 'Even an EV still relies on this small low-voltage battery to boot up.',
+        options: ['battery_12v', 'hv_battery', 'charge_port', 'ecu'],
+        answer: 'battery_12v',
+        explanation: 'EVs keep the high-voltage pack safely disconnected when parked. A failing low-voltage 12V/16V auxiliary battery can\'t close the main contactors or wake the computers — even when the giant drive battery is full.'
+      },
+      {
+        id: 'd7',
+        title: 'Steering wheel shakes while braking at 65 mph',
+        difficulty: 'Beginner',
+        car: '2022 Honda Civic',
+        clues: [
+          'Smooth drive at 65 mph until you touch the brake pedal.',
+          'Strong back-and-forth tremor through the steering wheel while slowing down.',
+          'Car stops straight without pulling sharply to one side.'
+        ],
+        hint: 'The spinning metal surface being clamped behind each front wheel.',
+        options: ['brake_rotor', 'steering_rack', 'rear_suspension', 'transmission'],
+        answer: 'brake_rotor',
+        explanation: 'Uneven pad deposits or rotor thickness variation ("warped rotors") pulse the pads back and forth against the calipers on every wheel rotation, sending rapid shudder straight up the steering column.'
+      },
+      {
+        id: 'd8',
+        title: 'Clunking over tiny parking-lot bumps',
+        difficulty: 'Intermediate',
+        car: '2024 Tesla Model 3',
+        clues: [
+          'Sharp metallic "clunk-rattle" over small expansion joints and speed bumps.',
+          'Car still tracks straight on smooth highways with zero pulling.',
+          'Noticeably more body lean feeling around quick S-curves.'
+        ],
+        hint: 'Links the left and right suspension together to resist cornering lean.',
+        options: ['sway_bar', 'differential', 'brake_caliper', 'spark_plugs'],
+        answer: 'sway_bar',
+        explanation: 'Loose or worn sway bar end links create an unmistakable knocking rattle over small asymmetric bumps while leaving straight-line ride feeling mostly normal.'
+      }
+    ];
+
+    // =========================================================================
+    // SIDE-BY-SIDE COMPARISONS
+    // =========================================================================
+    const COMPARISONS = [
+      {
+        id: 'powertrain',
+        label: 'Inline-4 vs Flat-6 vs EV',
+        columns: [
+          {
+            title: 'Inline-4 (Civic)',
+            tag: 'Practical & Light',
+            pros: ['Compact & cheap to manufacture', 'Easy access for maintenance', 'Strong MPG when paired with small turbo'],
+            cons: ['Secondary vibration needs balance shafts', 'Narrower sound character', 'Requires oil, plugs, exhaust & regular service'],
+            bestFor: 'Everyday commuters, compact sedans, hatchbacks'
+          },
+          {
+            title: 'Flat-6 Boxer (911)',
+            tag: 'Sports Icon',
+            pros: ['Naturally balanced — velvety smooth to 7,500+ RPM', 'Ultra-low center of gravity improves cornering', 'Unmistakable mechanical exhaust howl'],
+            cons: ['Wide engine bay complicates packaging', 'Higher servicing labor (two cylinder banks)', 'Lower fuel economy'],
+            bestFor: 'Pure driver-focused sports cars'
+          },
+          {
+            title: 'Electric Motor (Model 3)',
+            tag: 'Instant & Simple',
+            pros: ['Peak torque from 0 RPM, whisper quiet', '90%+ energy efficiency vs ~35% ICE', 'Zero oil changes, spark plugs, or tailpipe smog'],
+            cons: ['Heavy battery pack adds cornering mass', 'Long trips depend on fast-charging network', 'Cold weather cuts winter range'],
+            bestFor: 'Daily drivers with home charging & low running cost'
+          }
+        ]
+      },
+      {
+        id: 'gearbox',
+        label: 'CVT vs Dual-Clutch vs 1-Speed EV',
+        columns: [
+          {
+            title: 'CVT (Civic)',
+            tag: 'Smooth Efficiency',
+            pros: ['Infinite ratios keep engine at optimal RPM', 'Zero shift jolts in city traffic', 'Light weight & strong MPG'],
+            cons: ['"Rubber-band" droning feel under hard gas', 'Belt slips if fluid isn\'t changed on schedule', 'Not ideal for very high torque'],
+            bestFor: 'Fuel-focused daily driving'
+          },
+          {
+            title: 'Dual-Clutch / PDK (911)',
+            tag: 'Instant Shifts',
+            pros: ['Pre-selects next gear for <50 ms upshifts', 'Direct mechanical feel with zero slush', 'Handles huge torque & launch control'],
+            cons: ['Expensive fluid/clutch service', 'Can feel slightly jerky creeping up steep hills', 'Heavy and complex'],
+            bestFor: 'Enthusiast & track driving'
+          },
+          {
+            title: '1-Speed Reduction (EV)',
+            tag: 'Minimalist',
+            pros: ['Just a couple of helical gears in oil', 'No clutches, bands, or shift hesitation ever', 'Virtually zero maintenance over 300k mi'],
+            cons: ['High-speed efficiency tapers slightly without 2nd gear', 'Relies on motor RPM limit for top speed'],
+            bestFor: 'Electric powertrains with wide torque bands'
+          }
+        ]
+      },
+      {
+        id: 'drive',
+        label: 'FWD vs RWD vs AWD',
+        columns: [
+          {
+            title: 'Front-Wheel Drive (FWD)',
+            tag: 'Space & Grip',
+            pros: ['Engine weight sits over drive tires for rain/snow traction', 'Cheaper, lighter, more cabin/trunk space', 'Tends to understeer safely for average drivers'],
+            cons: ['Front tires must steer, accelerate, and do most braking', 'Torque steer under heavy power', 'Less balanced cornering at the limit'],
+            bestFor: 'Compact cars, commuters, budget efficiency'
+          },
+          {
+            title: 'Rear-Wheel Drive (RWD)',
+            tag: 'Balanced Dynamics',
+            pros: ['Splits duties: front steers, rear accelerates', 'Weight shifts backward under acceleration for traction', 'Zero torque steer & tighter turning circle'],
+            cons: ['Requires careful throttle on snow/ice', 'Longer driveline tunnel on front-engine cars'],
+            bestFor: 'Sports cars, luxury sedans, towing trucks'
+          },
+          {
+            title: 'All-Wheel Drive (AWD)',
+            tag: 'All-Weather',
+            pros: ['Sends power to all four tires for maximum launch & snow grip', 'Modern torque-vectoring systems sharpen cornering'],
+            cons: ['Heavier, slightly lower MPG/range', 'Higher repair cost (extra diff/axles/tires)'],
+            bestFor: 'Snowy regions, high-horsepower launches, light trails'
+          }
+        ]
+      },
+      {
+        id: 'brakes',
+        label: 'Disc vs Drum vs Regen',
+        columns: [
+          {
+            title: 'Disc Brakes',
+            tag: 'Modern Standard',
+            pros: ['Open to air — resists overheating/fade', 'Sheds rainwater immediately', 'Easy to inspect pad life through wheel spokes'],
+            cons: ['Slightly costlier per axle than drums', 'Exposed rotors can develop surface rust'],
+            bestFor: 'All modern front brakes & performance cars'
+          },
+          {
+            title: 'Drum Brakes',
+            tag: 'Budget / EV Rear',
+            pros: ['Very inexpensive & long-lasting', 'Sealed housing resists rust & grit', 'Simple mechanical parking brake integration'],
+            cons: ['Traps heat quickly on steep mountain descents', 'Harder to inspect and service springs inside'],
+            bestFor: 'Light rear axles & some commuter EVs (e.g. VW ID.4)'
+          },
+          {
+            title: 'Regenerative Braking',
+            tag: 'EV & Hybrid Magic',
+            pros: ['Recovers kinetic energy straight back into the battery', 'Brake pads often last 80,000–120,000 mi', 'Enables smooth one-pedal city driving'],
+            cons: ['Limited when battery is 100% full or freezing cold', 'Still legally requires friction brakes as backup'],
+            bestFor: 'Hybrids, plug-in hybrids, and battery EVs'
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // QUIZ BANK (14 questions across systems)
+    // =========================================================================
+    const QUIZ_QUESTIONS = [
+      { cat: 'powertrain', q: 'Which stroke in a 4-stroke engine pushes the piston down to actually produce power?', options: ['Intake', 'Compression', 'Power (Combustion)', 'Exhaust'], answer: 2, explain: 'The spark plug ignites the compressed air-fuel mixture at top dead center; expanding gas slams the piston down during the Power stroke.' },
+      { cat: 'powertrain', q: 'Why do electric cars still usually have a small 12V (or 16V) auxiliary battery?', options: ['To boost highway top speed', 'To power computers, locks, lights, and switch on the main HV battery', 'To cool the brake rotors', 'They actually don\'t — it is just a backup for flat tires'], answer: 1, explain: 'The high-voltage pack is safely isolated when parked. The low-voltage battery runs safety/body electronics and closes the main contactors on wake-up.' },
+      { cat: 'powertrain', q: 'What energy source drives a turbocharger?', options: ['A belt connected to the crankshaft', 'The 12V battery', 'Hot exhaust gases flowing out of the engine', 'Pressurized brake fluid'], answer: 2, explain: 'Unlike a belt-driven supercharger, a turbocharger uses otherwise wasted exhaust gas energy to spin its turbine wheel and compress fresh intake air.' },
+      { cat: 'powertrain', q: 'What does an EV\'s power inverter convert?', options: ['AC from battery to DC for wheels', 'DC from the battery into variable-frequency AC for the traction motor', 'High-pressure coolant into cabin heat', 'Radio waves into steering angle'], answer: 1, explain: 'Batteries store DC power, while most EV traction motors run on 3-phase AC. The inverter rapidly switches voltage to control motor speed and torque.' },
+      { cat: 'drivetrain', q: 'Why does every car need a differential between its left and right drive wheels?', options: ['To reverse direction cleanly', 'To let the outside wheel spin faster than the inside wheel during turns', 'To multiply engine oil pressure', 'To lock both tires solid at highway speed'], answer: 1, explain: 'In any corner, the outside tire travels a longer arc than the inside tire. Without a differential, tires scrub, hop, and fight the steering wheel.' },
+      { cat: 'drivetrain', q: 'A rhythmic clicking sound ONLY when turning sharply under acceleration most commonly indicates a worn…', options: ['Radiator fan', 'Alternator', 'CV axle outer joint', 'Spark plug'], answer: 2, explain: 'When a CV boot tears and loses grease, dirt wears out the outer joint balls — clicking loudly at sharp steering angles.' },
+      { cat: 'drivetrain', q: 'Why doesn\'t a typical Tesla Model 3 need an 8-speed gearbox?', options: ['Electric motors produce peak torque from 0 RPM and spin smoothly to very high RPM', 'It uses a hidden CVT belt', 'It disconnects the wheels above 60 mph', 'Front brakes slow the motor instead'], answer: 0, explain: 'Gas engines have a narrow efficient power band; electric motors deliver smooth power from 0 to 16,000+ RPM on a single fixed reduction gear.' },
+      { cat: 'brakes', q: 'What does ABS (Anti-lock Braking System) do during a panic stop?', options: ['Turns off the engine immediately', 'Rapidly pulses brake pressure so tires keep rolling and you can still steer', 'Locks all four wheels solid for maximum drag', 'Shifts the transmission into Reverse'], answer: 1, explain: 'Locked sliding tires lose steering control. Rapidly modulating brake pressure keeps tires near peak grip while preserving steering.' },
+      { cat: 'brakes', q: 'Why do EV and hybrid brake pads often last twice as long as gas-car pads?', options: ['EV brake rotors are made of rubber', 'Regenerative braking uses the electric motor to handle most everyday slowing', 'EVs weigh half as much as gas cars', 'They only have brakes on the front wheels'], answer: 1, explain: 'Running the electric motor backward turns momentum back into electricity in the battery, sparing the physical pads and discs from wear.' },
+      { cat: 'brakes', q: 'What happens if shock absorbers (dampers) wear out completely?', options: ['The car refuses to start', 'The car keeps bouncing excessively after bumps and loses tire control', 'The engine overheats instantly', 'The battery stops charging'], answer: 1, explain: 'Springs hold the car up; dampers stop the springs from oscillating endlessly over every bump.' },
+      { cat: 'electrical', q: 'Which component replaces the traditional belt-driven alternator inside most EVs and hybrids?', options: ['Catalytic converter', 'DC-DC converter (inside the inverter/PCU)', 'Throttle body', 'Anti-roll bar'], answer: 1, explain: 'Instead of an engine belt spinning a generator, a solid-state DC-DC converter steps high-voltage battery power down to keep the 12V battery charged.' },
+      { cat: 'electrical', q: 'A thermostat stuck CLOSED causes which problem?', options: ['Brake fade on hills', 'Engine overheats rapidly because coolant cannot reach the radiator', 'Dead starter motor', 'Airbags disable permanently'], answer: 1, explain: 'The thermostat stays shut only while warming up. If jammed closed, hot coolant stays trapped inside the engine block and never reaches the radiator.' },
+      { cat: 'electrical', q: 'Why does the Porsche 911 still keep radiators in the front bumper even though its engine sits in the back?', options: ['To cool the luggage in the frunk', 'High-speed airflow hits the nose directly, offering far stronger cooling than the tail', 'Because the battery fills the rear', 'It is a backup air conditioning unit'], answer: 1, explain: 'Air hits the nose at high pressure with zero turbulence; running coolant pipes forward keeps the twin-turbo Flat-6 reliably cool even on track.' },
+      { cat: 'powertrain', q: 'Code P0420 and a faint rotten-egg smell point most strongly toward the…', options: ['Headlight module', 'Catalytic converter', 'CV axle boot', 'Sway bar link'], answer: 1, explain: 'P0420 literally indicates catalyst efficiency below threshold — typically paired with sulfur/rotten-egg odor when exhaust gases go un-oxidized.' }
+    ];
+
+    // =========================================================================
+    // APP STATE (with localStorage persistence)
+    // =========================================================================
+    const STORAGE_KEY = 'autoanatomy_state_v1';
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch {}
+
+    const state = {
+      activeTab: 'explorer',
+      vehicleId: saved.vehicleId && VEHICLE_MAP[saved.vehicleId] ? saved.vehicleId : 'civic',
+      systemFilter: 'all',
+      selectedPartId: 'engine_block',
+      difficulty: saved.difficulty || 'beginner', // beginner | enthusiast | mechanic
+      shellOpacity: 38,
+      showLabels: true,
+      showAbsent: false,
+      mastered: new Set(Array.isArray(saved.mastered) ? saved.mastered : []),
+      diagSolved: new Set(Array.isArray(saved.diagSolved) ? saved.diagSolved : []),
+      diagActiveId: DIAG_CASES[0].id,
+      diagPicked: null,
+      diagHintOpen: false,
+      compareId: COMPARISONS[0].id,
+      flowType: 'hev',
+      flowState: 'accel',
+      // Quiz state
+      quizCat: 'all',
+      quizList: [],
+      quizIdx: 0,
+      quizScore: 0,
+      quizStreak: 0,
+      quizAnswered: null,
+      quizDone: false
+    };
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          vehicleId: state.vehicleId,
+          difficulty: state.difficulty,
+          mastered: Array.from(state.mastered),
+          diagSolved: Array.from(state.diagSolved)
+        }));
+      } catch {}
+    }
+
+    function currentVehicle() { return VEHICLE_MAP[state.vehicleId]; }
+
+    // =========================================================================
+    // PART COORDINATES PER VEHICLE LAYOUT (viewBox 0 0 920 400)
+    // Front faces RIGHT (front bumper ~836, rear bumper ~84)
+    // Front wheel cx=695 cy=282 r=52 | Rear wheel cx=225 cy=282 r=52
+    // =========================================================================
+    function getPartGeometry(partId, v) {
+      const isEV = v.engineLayout === 'ev';
+      const isHybrid = v.engineLayout === 'hybrid';
+      const isRear = v.engineLayout === 'rear-boxer';
+
+      // Default sedan/front-ICE layout positions
+      const map = {
+        headlights_sensors: { x: 800, y: 222, w: 32, h: 18, shape: 'pill', lx: 808, ly: 196, label: 'Sensors/LED' },
+        crumple_zone:       { x: 785, y: 245, w: 46, h: 32, shape: 'rect', lx: 816, ly: 316, label: 'Crumple' },
+        radiator:           { x: 760, y: 215, w: 16, h: 60, shape: 'rect', lx: 768, ly: 182, label: 'Radiator' },
+        intake_manifold:    { x: 690, y: 196, w: 56, h: 20, shape: 'pill', lx: 718, ly: 166, label: 'Intake' },
+        engine_block:       { x: 625, y: 208, w: 92, h: 52, shape: 'engine', lx: 672, ly: 192, label: 'Engine' },
+        turbocharger:       { x: 602, y: 225, w: 26, h: 26, shape: 'circle', lx: 586, ly: 204, label: 'Turbo' },
+        spark_plugs:        { x: 642, y: 197, w: 56, h: 11, shape: 'rect', lx: 670, ly: 146, label: 'Plugs' },
+        water_pump:         { x: 724, y: 238, w: 22, h: 22, shape: 'circle', lx: 745, ly: 280, label: 'Pump' },
+        alternator:         { x: 718, y: 211, w: 22, h: 20, shape: 'circle', lx: 750, ly: 198, label: 'Alternator' },
+        battery_12v:        { x: 560, y: 206, w: 34, h: 24, shape: 'rect', lx: 577, ly: 192, label: '12V' },
+        ecu:                { x: 558, y: 236, w: 30, h: 18, shape: 'rect', lx: 545, ly: 268, label: 'ECU' },
+        heat_pump:          { x: 515, y: 210, w: 34, h: 30, shape: 'rect', lx: 530, ly: 194, label: 'HVAC' },
+        master_cylinder:    { x: 590, y: 198, w: 24, h: 18, shape: 'rect', lx: 596, ly: 170, label: 'Master Cyl' },
+        abs_module:         { x: 570, y: 260, w: 28, h: 18, shape: 'rect', lx: 565, ly: 292, label: 'ABS' },
+        transmission:       { x: 595, y: 260, w: 48, h: 26, shape: 'rect', lx: 616, ly: 312, label: 'Gearbox' },
+        steering_rack:      { x: 642, y: 286, w: 50, h: 11, shape: 'pill', lx: 625, ly: 355, label: 'Steering' },
+        front_strut:        { x: 685, y: 218, w: 18, h: 64, shape: 'strut', lx: 695, ly: 355, label: 'Strut' },
+        brake_rotor:        { x: 673, y: 260, w: 44, h: 44, shape: 'rotor', lx: 734, ly: 355, label: 'Rotor' },
+        brake_caliper:      { x: 658, y: 267, w: 18, h: 28, shape: 'rect', lx: 660, ly: 368, label: 'Caliper' },
+        cv_axles:           { x: 642, y: 277, w: 55, h: 10, shape: 'pill', lx: 610, ly: 332, label: 'CV Axle' },
+        differential:       { x: 620, y: 270, w: 24, h: 22, shape: 'circle', lx: 578, ly: 334, label: 'Diff' },
+        driveshaft:         { x: 265, y: 274, w: 365, h: 8, shape: 'pill', lx: 455, ly: 312, label: 'Driveshaft' },
+        sway_bar:           { x: 380, y: 292, w: 145, h: 7, shape: 'pill', lx: 455, ly: 336, label: 'Sway Bar' },
+        airbags:            { x: 430, y: 142, w: 135, h: 42, shape: 'airbags', lx: 470, ly: 116, label: 'Airbags' },
+        catalytic_converter:{ x: 430, y: 278, w: 56, h: 16, shape: 'pill', lx: 458, ly: 266, label: 'Cat Conv' },
+        exhaust_muffler:    { x: 110, y: 268, w: 318, h: 20, shape: 'exhaust', lx: 150, ly: 312, label: 'Exhaust' },
+        fuel_tank:          { x: 292, y: 244, w: 104, h: 34, shape: 'rect', lx: 344, ly: 230, label: 'Fuel Tank' },
+        rear_suspension:    { x: 215, y: 220, w: 20, h: 62, shape: 'strut', lx: 225, ly: 355, label: 'Rear Susp' },
+        // EV / Hybrid items
+        electric_motor:     { x: 245, y: 252, w: 66, h: 44, shape: 'engine', lx: 278, ly: 236, label: 'E-Motor' },
+        inverter:           { x: 252, y: 216, w: 56, h: 28, shape: 'rect', lx: 280, ly: 202, label: 'Inverter' },
+        hv_battery:         { x: 295, y: 282, w: 310, h: 24, shape: 'battery', lx: 450, ly: 268, label: 'HV Battery' },
+        charge_port:        { x: 108, y: 205, w: 26, h: 24, shape: 'circle', lx: 112, ly: 182, label: 'Charge Port' }
+      };
+
+      // Customize positions cleanly per layout!
+      if (isEV) {
+        map.transmission = { x: 212, y: 266, w: 36, h: 24, shape: 'rect', lx: 180, ly: 316, label: '1-Spd Gear' };
+        map.differential = { x: 218, y: 272, w: 22, h: 22, shape: 'circle', lx: 265, ly: 355, label: 'Diff' };
+        map.cv_axles     = { x: 225, y: 277, w: 52, h: 10, shape: 'pill', lx: 275, ly: 332, label: 'Half-Shaft' };
+        map.driveshaft   = { x: 238, y: 277, w: 46, h: 8, shape: 'pill', lx: 288, ly: 312, label: 'Axle Shaft' };
+        map.battery_12v  = { x: 642, y: 214, w: 34, h: 24, shape: 'rect', lx: 659, ly: 196, label: '16V Li-Ion' };
+        map.heat_pump    = { x: 688, y: 214, w: 44, h: 32, shape: 'rect', lx: 710, ly: 196, label: 'Heat Pump' };
+        map.ecu          = { x: 562, y: 222, w: 36, h: 22, shape: 'rect', lx: 580, ly: 206, label: 'FSD/ECU' };
+        map.water_pump   = { x: 726, y: 254, w: 20, h: 20, shape: 'circle', lx: 745, ly: 284, label: 'Coolant Pump' };
+        map.sway_bar     = { x: 320, y: 268, w: 220, h: 6, shape: 'pill', lx: 430, ly: 254, label: 'Sway Bar' };
+        map.brake_rotor  = { x: 673, y: 260, w: 44, h: 44, shape: 'rotor', lx: 734, ly: 355, label: 'Rotor' };
+      }
+
+      if (isHybrid) {
+        map.electric_motor = { x: 572, y: 248, w: 48, h: 34, shape: 'engine', lx: 558, ly: 298, label: 'E-Motors' };
+        map.inverter       = { x: 618, y: 186, w: 52, h: 22, shape: 'rect', lx: 644, ly: 170, label: 'PCU/Inverter' };
+        map.hv_battery     = { x: 260, y: 224, w: 80, h: 32, shape: 'battery', lx: 300, ly: 210, label: 'Hybrid Pack' };
+        map.fuel_tank      = { x: 352, y: 252, w: 82, h: 26, shape: 'rect', lx: 392, ly: 238, label: 'Fuel Tank' };
+        map.spark_plugs    = { x: 678, y: 196, w: 48, h: 11, shape: 'rect', lx: 702, ly: 162, label: 'Plugs' };
+        map.battery_12v    = { x: 160, y: 216, w: 32, h: 24, shape: 'rect', lx: 176, ly: 200, label: '12V' };
+      }
+
+      if (isRear) {
+        // Rear-engine Boxer layout! Engine behind rear axle!
+        map.engine_block       = { x: 132, y: 218, w: 84, h: 46, shape: 'engine', lx: 174, ly: 200, label: 'Flat-6' };
+        map.spark_plugs        = { x: 142, y: 210, w: 58, h: 9, shape: 'rect', lx: 170, ly: 172, label: 'Plugs' };
+        map.intake_manifold    = { x: 146, y: 192, w: 58, h: 16, shape: 'pill', lx: 180, ly: 152, label: 'Intakes' };
+        map.turbocharger       = { x: 108, y: 240, w: 26, h: 26, shape: 'circle', lx: 112, ly: 294, label: 'Twin Turbo' };
+        map.alternator         = { x: 204, y: 206, w: 20, h: 20, shape: 'circle', lx: 218, ly: 184, label: 'Alt' };
+        map.transmission       = { x: 222, y: 256, w: 56, h: 28, shape: 'rect', lx: 268, ly: 312, label: '8-Spd PDK' };
+        map.differential       = { x: 218, y: 268, w: 22, h: 22, shape: 'circle', lx: 218, ly: 316, label: 'Diff/PTV' };
+        map.cv_axles           = { x: 222, y: 277, w: 48, h: 10, shape: 'pill', lx: 280, ly: 332, label: 'Half-Shaft' };
+        map.driveshaft         = { x: 258, y: 276, w: 32, h: 8, shape: 'pill', lx: 300, ly: 258, label: 'Transaxle' };
+        map.catalytic_converter= { x: 120, y: 270, w: 36, h: 14, shape: 'pill', lx: 148, ly: 314, label: 'Cats' };
+        map.exhaust_muffler    = { x: 88,  y: 268, w: 52, h: 18, shape: 'exhaust', lx: 84, ly: 248, label: 'Mufflers' };
+        map.fuel_tank          = { x: 590, y: 232, w: 72, h: 36, shape: 'rect', lx: 626, ly: 218, label: 'Front Tank' };
+        map.battery_12v        = { x: 678, y: 208, w: 30, h: 22, shape: 'rect', lx: 693, ly: 192, label: '12V' };
+        map.ecu                = { x: 556, y: 234, w: 28, h: 18, shape: 'rect', lx: 560, ly: 270, label: 'DME/ECU' };
+        map.radiator           = { x: 758, y: 222, w: 18, h: 52, shape: 'rect', lx: 766, ly: 190, label: 'Front Rads' };
+        map.water_pump         = { x: 196, y: 244, w: 20, h: 20, shape: 'circle', lx: 255, ly: 232, label: 'Pump' };
+        map.sway_bar           = { x: 380, y: 292, w: 140, h: 7, shape: 'pill', lx: 450, ly: 328, label: 'Sway Bar' };
+        map.airbags            = { x: 425, y: 152, w: 120, h: 36, shape: 'airbags', lx: 472, ly: 126, label: 'Airbags' };
+      }
+
+      return map[partId] || { x: 450, y: 220, w: 36, h: 24, shape: 'rect', lx: 450, ly: 200, label: partId };
+    }
+
+    // Body silhouette paths per style
+    function getBodySilhouette(style) {
+      if (style === 'coupe') {
+        return {
+          body: 'M 86 278 Q 84 228 118 202 L 195 190 Q 285 134 395 128 Q 478 128 548 188 L 728 206 Q 804 214 832 246 Q 840 264 834 282 L 758 282 A 63 63 0 0 0 632 282 L 288 282 A 63 63 0 0 0 162 282 Z',
+          glass: 'M 250 186 Q 315 140 398 137 Q 468 137 526 186 Z',
+          windowDiv: 'M 404 137 L 398 186',
+          spoiler: 'M 94 205 L 122 195 L 128 202 L 98 212 Z'
+        };
+      }
+      if (style === 'prius') {
+        return {
+          body: 'M 86 278 L 88 204 Q 108 188 158 178 Q 310 116 445 118 Q 530 120 622 186 L 774 212 Q 820 222 835 256 L 832 282 L 758 282 A 63 63 0 0 0 632 282 L 288 282 A 63 63 0 0 0 162 282 Z',
+          glass: 'M 218 182 Q 332 128 446 128 Q 518 129 595 186 Z',
+          windowDiv: 'M 402 128 L 395 186',
+          spoiler: ''
+        };
+      }
+      // Sleek modern sedan (Civic / Model 3)
+      return {
+        body: 'M 86 278 L 90 212 Q 112 196 156 190 L 254 132 Q 355 118 468 122 Q 538 125 604 188 L 768 204 Q 814 212 834 246 L 832 282 L 758 282 A 63 63 0 0 0 632 282 L 288 282 A 63 63 0 0 0 162 282 Z',
+        glass: 'M 222 186 L 274 139 Q 360 129 464 132 Q 524 135 582 186 Z',
+        windowDiv: 'M 404 131 L 396 186',
+        spoiler: ''
+      };
+    }
+
+    // =========================================================================
+    // RENDER: VEHICLE SELECTOR CARDS
+    // =========================================================================
+    function renderVehicleCards() {
+      const container = document.getElementById('vehicleCards');
+      container.innerHTML = VEHICLES.map(v => {
+        const active = v.id === state.vehicleId;
+        return `
+          <button
+            data-vehicle="${v.id}"
+            class="text-left p-3 rounded-xl border transition-all duration-150 ${
+              active
+                ? 'bg-[var(--card)] border-[var(--primary)] ring-1 ring-[var(--primary)]'
+                : 'surface-soft border-[var(--border)] hover:border-[var(--muted-foreground)]'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold tracking-tight truncate">${v.name}</span>
+              <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)] shrink-0">${v.badge.split('·')[0].trim()}</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1 truncate">${v.subtitle}</div>
+            <div class="flex items-center gap-2.5 mt-2 text-xs tabular-nums">
+              <span class="font-medium">${v.specs.power}</span>
+              <span class="text-[var(--muted-foreground)]">·</span>
+              <span class="text-[var(--muted-foreground)]">${v.specs.efficiency}</span>
+              <span class="text-[var(--muted-foreground)]">·</span>
+              <span class="text-[var(--muted-foreground)]">${v.parts.length} parts</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('button[data-vehicle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.vehicleId = btn.dataset.vehicle;
+          // If selected part doesn't exist on new vehicle and user isn't viewing absent, keep or jump to first powertrain part
+          const v = currentVehicle();
+          if (!v.parts.includes(state.selectedPartId) && !state.showAbsent) {
+            state.selectedPartId = v.parts[0];
+          }
+          persist();
+          renderAll();
+        });
+      });
+    }
+
+    // =========================================================================
+    // RENDER: SYSTEM FILTERS & LEGEND
+    // =========================================================================
+    function renderSystemFilters() {
+      const wrap = document.getElementById('systemFilters');
+      const items = [{ id: 'all', label: 'All Systems', color: 'var(--primary)' }]
+        .concat(Object.entries(SYSTEMS).map(([id, s]) => ({ id, label: s.label, color: s.color })));
+
+      wrap.innerHTML = items.map(it => {
+        const active = state.systemFilter === it.id;
+        return `
+          <button
+            data-sys="${it.id}"
+            class="whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+              active
+                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+                : 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+            }"
+          >
+            ${it.id !== 'all' ? `<span class="w-2 h-2 rounded-full shrink-0" style="background:${active ? 'var(--primary-foreground)' : it.color}"></span>` : ''}
+            <span>${it.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('button[data-sys]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.systemFilter = btn.dataset.sys;
+          renderCutaway();
+          renderSystemFilters();
+          renderPartsGrid();
+        });
+      });
+
+      const legend = document.getElementById('systemLegend');
+      legend.innerHTML = Object.entries(SYSTEMS).slice(0, 6).map(([_, s]) => `
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full" style="background:${s.color}"></span>
+          <span>${s.label.split(' ')[0]}</span>
+        </span>
+      `).join('');
+    }
+
+    // =========================================================================
+    // RENDER: INTERACTIVE CUTAWAY SVG
+    // =========================================================================
+    function renderPartShape(p, g, color, isSelected, isPresent) {
+      const dash = isPresent ? '' : 'stroke-dasharray="4 3"';
+      const fillOpacity = isSelected ? 0.92 : (isPresent ? 0.72 : 0.15);
+      const stroke = isSelected ? 'var(--foreground)' : color;
+      const strokeW = isSelected ? 2.6 : 1.6;
+
+      let shapeEl = '';
+      if (g.shape === 'circle') {
+        const cx = g.x + g.w / 2, cy = g.y + g.h / 2, r = Math.min(g.w, g.h) / 2;
+        shapeEl = `<circle class="part-shape" cx="${cx}" cy="${cy}" r="${r}" fill="${color}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="${strokeW}" ${dash} />`;
+      } else if (g.shape === 'pill') {
+        shapeEl = `<rect class="part-shape" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="${g.h / 2}" fill="${color}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="${strokeW}" ${dash} />`;
+      } else if (g.shape === 'rotor') {
+        const cx = g.x + g.w / 2, cy = g.y + g.h / 2, r = g.w / 2;
+        shapeEl = `
+          <circle class="part-shape" cx="${cx}" cy="${cy}" r="${r}" fill="${color}" fill-opacity="${fillOpacity * 0.6}" stroke="${stroke}" stroke-width="${strokeW}" ${dash} />
+          <circle cx="${cx}" cy="${cy}" r="${r * 0.42}" fill="var(--card)" stroke="${stroke}" stroke-width="1.2" pointer-events="none" />
+        `;
+      } else if (g.shape === 'strut') {
+        const cx = g.x + g.w / 2;
+        shapeEl = `
+          <rect class="part-shape" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="4" fill="${color}" fill-opacity="0.22" stroke="${stroke}" stroke-width="${strokeW}" ${dash} />
+          <path d="M ${g.x + 2} ${g.y + 8} L ${g.x + g.w - 2} ${g.y + 16} L ${g.x + 2} ${g.y + 24} L ${g.x + g.w - 2} ${g.y + 32} L ${g.x + 2} ${g.y + 40}" fill="none" stroke="${stroke}" stroke-width="2" pointer-events="none" />
+          <line x1="${cx}" y1="${g.y}" x2="${cx}" y2="${g.y + g.h}" stroke="${stroke}" stroke-width="2.2" pointer-events="none" />
+        `;
+      } else if (g.shape === 'engine') {
+        shapeEl = `
+          <rect class="part-shape" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7" fill="${color}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="${strokeW}" ${dash} />
+          <line x1="${g.x + 12}" y1="${g.y + 10}" x2="${g.x + g.w - 12}" y2="${g.y + 10}" stroke="var(--card)" stroke-opacity="0.55" stroke-width="2" pointer-events="none" />
+          <rect x="${g.x + 12}" y="${g.y + 18}" width="${(g.w - 36) / 3}" height="${g.h - 26}" rx="2" fill="var(--card)" fill-opacity="0.28" pointer-events="none" />
+          <rect x="${g.x + 18 + (g.w - 36) / 3}" y="${g.y + 18}" width="${(g.w - 36) / 3}" height="${g.h - 26}" rx="2" fill="var(--card)" fill-opacity="0.28" pointer-events="none" />
+          <rect x="${g.x + 24 + 2 * (g.w - 36) / 3}" y="${g.y + 18}" width="${(g.w - 36) / 3}" height="${g.h - 26}" rx="2" fill="var(--card)" fill-opacity="0.28" pointer-events="none" />
+        `;
+      } else if (g.shape === 'battery') {
+        const segs = Math.max(3, Math.floor(g.w / 32));
+        let lines = '';
+        for (let i = 1; i < segs; i++) {
+          const lx = g.x + (g.w * i) / segs;
+          lines += `<line x1="${lx}" y1="${g.y + 3}" x2="${lx}" y2="${g.y + g.h - 3}" stroke="var(--card)" stroke-opacity="0.5" stroke-width="1.5" pointer-events="none" />`;
+        }
+        shapeEl = `
+          <rect class="part-shape" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="${color}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="${strokeW}" ${dash} />
+          ${lines}
+        `;
+      } else if (g.shape === 'exhaust') {
+        shapeEl = `
+          <path class="part-shape" d="M ${g.x + g.w} ${g.y + g.h / 2} L ${g.x + 56} ${g.y + g.h / 2} L ${g.x + 56} ${g.y + 2} L ${g.x + 10} ${g.y + 2} L ${g.x + 10} ${g.y + g.h - 2} L ${g.x + 56} ${g.y + g.h - 2} L ${g.x + 56} ${g.y + g.h / 2}" fill="${color}" fill-opacity="${fillOpacity * 0.75}" stroke="${stroke}" stroke-width="${strokeW + 1.2}" stroke-linejoin="round" ${dash} />
+        `;
+      } else if (g.shape === 'airbags') {
+        shapeEl = `
+          <path class="part-shape" d="M ${g.x} ${g.y + 10} Q ${g.x + g.w / 2} ${g.y - 6} ${g.x + g.w} ${g.y + 12} L ${g.x + g.w} ${g.y + 26} Q ${g.x + g.w / 2} ${g.y + 16} ${g.x} ${g.y + 24} Z" fill="${color}" fill-opacity="0.28" stroke="${stroke}" stroke-width="${strokeW}" stroke-dasharray="5 3" />
+          <circle cx="${g.x + g.w - 18}" cy="${g.y + 38}" r="11" fill="${color}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="${strokeW}" />
+        `;
+      } else {
+        shapeEl = `<rect class="part-shape" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="5" fill="${color}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-width="${strokeW}" ${dash} />`;
+      }
+
+      const cx = g.x + g.w / 2, cy = g.y + g.h / 2;
+      const pulse = isSelected
+        ? `<circle class="pulse-ring" cx="${cx}" cy="${cy}" r="${Math.max(14, Math.min(g.w, g.h) * 0.65)}" fill="none" stroke="${color}" stroke-width="2.5" />`
+        : '';
+
+      return `${pulse}${shapeEl}`;
+    }
+
+    function renderCutaway() {
+      const v = currentVehicle();
+      const svg = document.getElementById('carSvg');
+      const sil = getBodySilhouette(v.bodyStyle);
+      const opacityFactor = state.shellOpacity / 100;
+
+      // Ground & chassis frame backdrop
+      let html = `
+        <!-- Ground plane -->
+        <line x1="36" y1="335" x2="884" y2="335" stroke="var(--border)" stroke-width="2" />
+        <ellipse cx="460" cy="336" rx="370" ry="7" fill="var(--foreground)" fill-opacity="0.06" />
+
+        <!-- Subtle underbody floorpan -->
+        <rect x="172" y="276" width="576" height="6" rx="3" fill="var(--border)" opacity="0.55" />
+
+        <!-- Wheels (background tires so rotors & calipers pop through cleanly) -->
+        <g pointer-events="none">
+          <circle cx="225" cy="282" r="53" fill="var(--content)" stroke="var(--foreground)" stroke-opacity="0.4" stroke-width="3" />
+          <circle cx="225" cy="282" r="35" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+          <circle cx="695" cy="282" r="53" fill="var(--content)" stroke="var(--foreground)" stroke-opacity="0.4" stroke-width="3" />
+          <circle cx="695" cy="282" r="35" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+        </g>
+
+        <!-- Rear & front wheel well interior backdrop -->
+        <path d="${sil.body}" fill="var(--card)" fill-opacity="${Math.max(0.06, opacityFactor * 0.4)}" stroke="var(--border)" stroke-opacity="0.4" stroke-width="1" pointer-events="none" />
+
+        <!-- Minimal interior seats silhouette -->
+        <g opacity="${0.18 + opacityFactor * 0.28}" pointer-events="none" fill="var(--muted-foreground)">
+          <path d="M 332 252 L 348 188 L 365 190 L 352 246 L 402 246 L 402 258 L 332 258 Z" />
+          <path d="M 454 252 L 474 180 L 492 183 L 476 246 L 528 246 L 528 258 L 454 258 Z" />
+        </g>
+      `;
+
+      // Render interactive parts (order: larger background shapes first, small precision components on top)
+      const orderPriority = { exhaust_muffler: 1, driveshaft: 2, hv_battery: 3, fuel_tank: 3, crumple_zone: 4, engine_block: 5, electric_motor: 5, airbags: 6, sway_bar: 7 };
+      const sortedParts = [...PARTS].sort((a, b) => (orderPriority[a.id] || 10) - (orderPriority[b.id] || 10));
+
+      let visibleCount = 0;
+      const labelNodes = [];
+
+      for (const p of sortedParts) {
+        const isPresent = v.parts.includes(p.id);
+        if (!isPresent && !state.showAbsent) continue;
+
+        const matchesSys = state.systemFilter === 'all' || p.system === state.systemFilter;
+        if (matchesSys && isPresent) visibleCount++;
+
+        const g = getPartGeometry(p.id, v);
+        const color = SYSTEMS[p.system].color;
+        const isSelected = state.selectedPartId === p.id;
+        const cls = [
+          'car-part',
+          !matchesSys ? 'is-dimmed' : '',
+          isSelected ? 'is-selected' : '',
+          !isPresent ? 'is-absent' : ''
+        ].filter(Boolean).join(' ');
+
+        const masteredTick = state.mastered.has(p.id) && isPresent;
+        html += `<g class="${cls}" data-part="${p.id}" style="color:${color}" tabindex="0" role="button" aria-label="${p.name}${isPresent ? '' : ' (not on this car)'}">
+          <title>${p.name} — ${p.shortRole}</title>
+          ${renderPartShape(p, g, color, isSelected, isPresent)}
+          ${masteredTick ? `<circle cx="${g.x + g.w - 2}" cy="${g.y + 2}" r="5.5" fill="var(--success)" stroke="var(--card)" stroke-width="1.5" pointer-events="none" />` : ''}
+        </g>`;
+
+        // Keep labels crisp and uncluttered: show all only when filtered to a system, OR show key curated labels when "All"
+        const keyAllLabels = new Set(
+          v.engineLayout === 'ev'
+            ? ['hv_battery','electric_motor','inverter','charge_port','radiator','front_strut','brake_rotor','heat_pump','airbags']
+            : v.engineLayout === 'rear-boxer'
+            ? ['engine_block','turbocharger','transmission','fuel_tank','radiator','front_strut','brake_rotor','airbags','exhaust_muffler']
+            : v.engineLayout === 'hybrid'
+            ? ['engine_block','electric_motor','inverter','hv_battery','fuel_tank','radiator','brake_rotor','exhaust_muffler','airbags']
+            : ['engine_block','turbocharger','transmission','radiator','fuel_tank','catalytic_converter','exhaust_muffler','front_strut','brake_rotor','airbags']
+        );
+
+        const shouldLabel = state.showLabels && (
+          isSelected ||
+          (state.systemFilter !== 'all' && matchesSys) ||
+          (state.systemFilter === 'all' && keyAllLabels.has(p.id))
+        );
+
+        if (shouldLabel && (isPresent || isSelected)) {
+          labelNodes.push({ id: p.id, label: g.label, x: g.lx, y: g.ly, color, isSelected });
+        }
+      }
+
+      // Semi-transparent body shell overlay ON TOP so slider genuinely reveals/hides the car's skin!
+      html += `
+        <g class="body-shell" style="opacity:${opacityFactor}">
+          <path d="${sil.body}" fill="var(--primary)" fill-opacity="0.16" stroke="var(--foreground)" stroke-opacity="0.72" stroke-width="2.4" />
+          <path d="${sil.glass}" fill="var(--chart-6)" fill-opacity="0.18" stroke="var(--foreground)" stroke-opacity="0.45" stroke-width="1.4" />
+          <path d="${sil.windowDiv}" stroke="var(--foreground)" stroke-opacity="0.4" stroke-width="1.6" />
+          ${sil.spoiler ? `<path d="${sil.spoiler}" fill="var(--foreground)" fill-opacity="0.6" />` : ''}
+          <!-- Front/Rear bumper accents -->
+          <rect x="822" y="232" width="12" height="12" rx="4" fill="var(--warning)" fill-opacity="0.9" />
+          <rect x="86" y="218" width="9" height="14" rx="3" fill="var(--error)" fill-opacity="0.9" />
+        </g>
+      `;
+
+      // Floating callout labels layer (always readable >= 12px!)
+      html += `<g pointer-events="none">`;
+      for (const n of labelNodes) {
+        const clampedX = Math.max(58, Math.min(862, n.x));
+        const clampedY = Math.max(24, Math.min(382, n.y));
+        const padW = Math.max(58, n.label.length * 7.4 + 14);
+        html += `
+          <g>
+            <rect x="${clampedX - padW / 2}" y="${clampedY - 12}" width="${padW}" height="21" rx="6"
+              fill="${n.isSelected ? 'var(--primary)' : 'var(--card)'}"
+              fill-opacity="0.95"
+              stroke="${n.isSelected ? 'var(--primary)' : n.color}"
+              stroke-width="${n.isSelected ? 1.8 : 1.1}" />
+            <text x="${clampedX}" y="${clampedY + 2.5}" text-anchor="middle" font-size="12" font-weight="${n.isSelected ? 700 : 500}"
+              fill="${n.isSelected ? 'var(--primary-foreground)' : 'var(--foreground)'}">${n.label}</text>
+          </g>
+        `;
+      }
+      html += `</g>`;
+
+      svg.innerHTML = html;
+
+      // Update badges & stats
+      document.getElementById('stageTitle').textContent = `${v.name} — Click any part to inspect`;
+      document.getElementById('visiblePartsBadge').textContent = `${visibleCount} active parts`;
+      document.getElementById('activeCarQuickStats').innerHTML = `
+        <span><strong class="text-[var(--foreground)]">${v.specs.power}</strong></span>
+        <span>·</span>
+        <span><strong class="text-[var(--foreground)]">${v.specs.gearbox}</strong></span>
+        <span>·</span>
+        <span><strong class="text-[var(--foreground)]">${v.specs.drivetrain}</strong></span>
+        <span>·</span>
+        <span><strong class="text-[var(--foreground)]">${v.specs.weight}</strong></span>
+      `;
+
+      // Bind clicks + keyboard Enter/Space on every part
+      svg.querySelectorAll('.car-part').forEach(el => {
+        const select = () => selectPart(el.dataset.part, window.innerWidth < 1024);
+        el.addEventListener('click', select);
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); } });
+      });
+    }
+
+    // =========================================================================
+    // RENDER: PARTS INDEX GRID
+    // =========================================================================
+    function renderPartsGrid() {
+      const v = currentVehicle();
+      const grid = document.getElementById('partsGrid');
+      const list = PARTS.filter(p => {
+        const isPresent = v.parts.includes(p.id);
+        if (!isPresent && !state.showAbsent) return false;
+        if (state.systemFilter !== 'all' && p.system !== state.systemFilter) return false;
+        return true;
+      });
+
+      grid.innerHTML = list.map(p => {
+        const isPresent = v.parts.includes(p.id);
+        const active = p.id === state.selectedPartId;
+        const done = state.mastered.has(p.id);
+        const color = SYSTEMS[p.system].color;
+        return `
+          <button
+            data-gridpart="${p.id}"
+            class="text-left p-2.5 rounded-lg border transition-all flex items-start gap-2.5 ${
+              active
+                ? 'bg-[var(--content)] border-[var(--primary)] ring-1 ring-[var(--primary)]'
+                : 'surface-muted border-[var(--card-border)] hover:border-[var(--muted-foreground)]'
+            } ${!isPresent ? 'opacity-55' : ''}"
+          >
+            <span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background:${color}"></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs font-semibold truncate">${p.name}</span>
+                ${done ? `<span class="text-xs text-[var(--success)] shrink-0" title="Mastered">✓</span>` : ''}
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${isPresent ? p.shortRole : 'Not used on this vehicle'}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('button[data-gridpart]').forEach(btn => {
+        btn.addEventListener('click', () => selectPart(btn.dataset.gridpart, window.innerWidth < 1024));
+      });
+    }
+
+    // =========================================================================
+    // RENDER: PART DETAIL PANEL (Desktop sidebar & Mobile sheet)
+    // =========================================================================
+    function buildDetailHTML(partId, isMobileSheet) {
+      const p = PART_MAP[partId];
+      if (!p) return '';
+      const v = currentVehicle();
+      const isPresent = v.parts.includes(p.id);
+      const sys = SYSTEMS[p.system];
+      const isDone = state.mastered.has(p.id);
+      const carNote = p.overrides?.[v.id];
+      const equiv = p.evEquivalentId ? PART_MAP[p.evEquivalentId] : null;
+
+      return `
+        <div class="flex flex-col">
+          <!-- Header -->
+          <div class="p-4 border-b border-[var(--card-border)] space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-[var(--content)] border border-[var(--card-border)]">
+                  <span class="w-2 h-2 rounded-full" style="background:${sys.color}"></span>
+                  ${sys.label}
+                </span>
+                ${isPresent
+                  ? `<span class="px-2 py-0.5 rounded-md text-xs font-medium text-[var(--success)] bg-[var(--content)] border border-[var(--card-border)]">On ${v.name.split(' ').slice(1).join(' ')}</span>`
+                  : `<span class="px-2 py-0.5 rounded-md text-xs font-medium text-[var(--warning)] bg-[var(--content)] border border-[var(--card-border)]">Not on this car</span>`
+                }
+              </div>
+              ${isMobileSheet ? `<button class="close-sheet px-2.5 py-1 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--content)]">Close</button>` : ''}
+            </div>
+            <div>
+              <h2 class="text-base font-semibold tracking-tight">${p.name}</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${p.shortRole}</p>
+            </div>
+          </div>
+
+          <div class="p-4 space-y-4 text-xs">
+            ${!isPresent && equiv ? `
+              <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] space-y-1.5">
+                <div class="font-semibold text-[var(--warning)]">Why isn't this on the ${v.name}?</div>
+                <p class="text-[var(--muted-foreground)] leading-relaxed">
+                  ${v.engineLayout === 'ev'
+                    ? `Electric vehicles eliminate combustion hardware. This role is handled differently or replaced by:`
+                    : `This vehicle uses an alternate architecture for this function:`}
+                </p>
+                <button class="jump-part inline-flex items-center gap-1 font-semibold text-[var(--link)] hover:underline" data-jump="${equiv.id}">
+                  → Inspect ${equiv.name}
+                </button>
+              </div>
+            ` : ''}
+
+            <!-- Difficulty Toggle -->
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+                ${['beginner','enthusiast','mechanic'].map(lvl => `
+                  <button data-diff="${lvl}" class="diff-btn py-1.5 rounded-md text-xs font-medium capitalize transition-colors ${
+                    state.difficulty === lvl
+                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                      : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+                  }">${lvl}</button>
+                `).join('')}
+              </div>
+              <p class="text-xs sm:text-[13px] leading-relaxed text-[var(--foreground)]">${p[state.difficulty]}</p>
+            </div>
+
+            <!-- Car-Specific Override Note -->
+            ${carNote ? `
+              <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--card-border)] space-y-1">
+                <div class="font-semibold text-[var(--foreground)]">On the ${v.name}</div>
+                <p class="text-[var(--muted-foreground)] leading-relaxed">${carNote}</p>
+              </div>
+            ` : ''}
+
+            <!-- Lifespan & Cost -->
+            <div class="grid grid-cols-2 gap-2.5 tabular-nums">
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+                <div class="text-[var(--muted-foreground)]">Typical Lifespan</div>
+                <div class="font-semibold mt-0.5 leading-snug">${p.lifespan}</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+                <div class="text-[var(--muted-foreground)]">Est. Replacement</div>
+                <div class="font-semibold mt-0.5 leading-snug">${p.cost}</div>
+              </div>
+            </div>
+
+            <!-- Symptoms -->
+            <div class="space-y-1.5">
+              <div class="font-semibold text-[var(--foreground)]">Warning signs when failing</div>
+              <ul class="space-y-1 text-[var(--muted-foreground)]">
+                ${p.symptoms.map(s => `<li class="flex items-start gap-2"><span class="text-[var(--error)] mt-0.5">•</span><span class="leading-relaxed">${s}</span></li>`).join('')}
+              </ul>
+            </div>
+
+            <!-- Related Parts -->
+            <div class="space-y-1.5">
+              <div class="font-semibold text-[var(--foreground)]">Connected parts</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${p.related.map(rid => {
+                  const rp = PART_MAP[rid];
+                  if (!rp) return '';
+                  return `<button class="jump-part px-2.5 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] font-medium transition-colors" data-jump="${rid}">${rp.name}</button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Mastery toggle -->
+            <div class="pt-3 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
+              <button class="toggle-mastered w-full py-2 rounded-lg text-xs font-semibold transition-colors ${
+                isDone
+                  ? 'tint-success text-[var(--success)] border hover:opacity-85'
+                  : 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90'
+              }" data-master="${p.id}">
+                ${isDone ? '✓ Mastered (click to undo)' : 'Mark as Learned'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindDetailEvents(container) {
+      container.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.difficulty = btn.dataset.diff;
+          persist();
+          renderDetail();
+        });
+      });
+      container.querySelectorAll('.jump-part').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectPart(btn.dataset.jump, window.innerWidth < 1024);
+        });
+      });
+      container.querySelectorAll('.toggle-mastered').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.master;
+          if (state.mastered.has(id)) state.mastered.delete(id);
+          else state.mastered.add(id);
+          persist();
+          updateMasteryUI();
+          renderDetail();
+          renderCutaway();
+          renderPartsGrid();
+        });
+      });
+      container.querySelectorAll('.close-sheet').forEach(btn => {
+        btn.addEventListener('click', closeMobileSheet);
+      });
+    }
+
+    function renderDetail() {
+      const desktop = document.getElementById('detailContentDesktop');
+      desktop.innerHTML = buildDetailHTML(state.selectedPartId, false);
+      bindDetailEvents(desktop);
+
+      const sheet = document.getElementById('mobileSheet');
+      if (!sheet.classList.contains('hidden')) {
+        const mob = document.getElementById('detailContentMobile');
+        mob.innerHTML = buildDetailHTML(state.selectedPartId, true);
+        bindDetailEvents(mob);
+      }
+    }
+
+    function openMobileSheet() {
+      const sheet = document.getElementById('mobileSheet');
+      const mob = document.getElementById('detailContentMobile');
+      mob.innerHTML = buildDetailHTML(state.selectedPartId, true);
+      bindDetailEvents(mob);
+      sheet.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeMobileSheet() {
+      document.getElementById('mobileSheet').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function selectPart(partId, openSheetOnMobile = false) {
+      if (!PART_MAP[partId]) return;
+      state.selectedPartId = partId;
+      // If part isn't present on current vehicle, temporarily show absent so it highlights cleanly
+      if (!currentVehicle().parts.includes(partId) && !state.showAbsent) {
+        state.showAbsent = true;
+        document.getElementById('toggleAbsent').checked = true;
+      }
+      renderCutaway();
+      renderPartsGrid();
+      renderDetail();
+      if (openSheetOnMobile) openMobileSheet();
+    }
+
+    function updateMasteryUI() {
+      const count = state.mastered.size;
+      const total = PARTS.length;
+      document.getElementById('masteredCount').textContent = count;
+      document.getElementById('totalPartsCount').textContent = total;
+      document.getElementById('masteryBar').style.width = `${Math.round((count / total) * 100)}%`;
+    }
+
+    // =========================================================================
+    // GLOBAL SEARCH (Fuzzy match parts, systems, and symptoms)
+    // =========================================================================
+    function setupSearch() {
+      const input = document.getElementById('globalSearch');
+      const box = document.getElementById('searchResults');
+
+      input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        if (!q) { box.classList.add('hidden'); return; }
+
+        const matches = PARTS.filter(p => {
+          const hay = [p.name, p.shortRole, SYSTEMS[p.system].label, ...p.symptoms, p.beginner].join(' ').toLowerCase();
+          return hay.includes(q);
+        }).slice(0, 8);
+
+        if (!matches.length) {
+          box.innerHTML = `<div class="p-3 text-xs text-[var(--muted-foreground)]">No parts or symptoms matched "${q}".</div>`;
+        } else {
+          box.innerHTML = matches.map(p => {
+            const onCar = currentVehicle().parts.includes(p.id);
+            const matchedSym = p.symptoms.find(s => s.toLowerCase().includes(q));
+            return `
+              <button data-hit="${p.id}" class="w-full text-left px-3 py-2.5 hover:bg-[var(--content)] flex items-start gap-2.5 transition-colors">
+                <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:${SYSTEMS[p.system].color}"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold truncate">${p.name}</span>
+                    <span class="text-xs text-[var(--muted-foreground)] shrink-0">${onCar ? SYSTEMS[p.system].label.split(' ')[0] : 'Other cars'}</span>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${matchedSym ? `Symptom: ${matchedSym}` : p.shortRole}</div>
+                </div>
+              </button>
+            `;
+          }).join('');
+        }
+        box.classList.remove('hidden');
+
+        box.querySelectorAll('button[data-hit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            switchTab('explorer');
+            selectPart(btn.dataset.hit, window.innerWidth < 1024);
+            box.classList.add('hidden');
+            input.value = '';
+          });
+        });
+      });
+
+      document.addEventListener('click', e => {
+        if (!e.target.closest('#globalSearch') && !e.target.closest('#searchResults')) {
+          box.classList.add('hidden');
+        }
+      });
+    }
+
+    // =========================================================================
+    // TAB 2: 4-STROKE ENGINE SIMULATOR (Canvas, theme-aware!)
+    // =========================================================================
+    const STROKES = [
+      { name: '1. Intake', desc: 'Intake valve opens while the piston moves DOWN — pulling a fresh mist of air and fuel into the expanding cylinder.' },
+      { name: '2. Compression', desc: 'Both valves seal shut while the piston races UP — squeezing the air-fuel charge to ~10× atmospheric pressure so it burns explosively.' },
+      { name: '3. Power', desc: 'The spark plug fires! Expanding hot gas slams the piston DOWN, driving the crankshaft to spin your car\'s wheels.' },
+      { name: '4. Exhaust', desc: 'Exhaust valve opens while the piston pushes UP — sweeping spent gases out toward the catalytic converter and muffler.' }
+    ];
+
+    let engineAngle = 0; // 0 .. 720 degrees (2 crank rotations = 1 complete 4-stroke cycle)
+    let enginePlaying = true;
+    let engineSpeedVal = 4;
+    let lastTs = 0;
+
+    function getThemeColor(token, fallback) {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+      return val || fallback;
+    }
+
+    function drawEngine() {
+      const canvas = document.getElementById('engineCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+
+      const bg = getThemeColor('--content', '#18181b');
+      const fg = getThemeColor('--foreground', '#f4f4f5');
+      const muted = getThemeColor('--muted-foreground', '#a1a1aa');
+      const border = getThemeColor('--border', '#3f3f46');
+      const cIntake = getThemeColor('--chart-6', '#38bdf8');
+      const cComp = getThemeColor('--chart-4', '#eab308');
+      const cPower = getThemeColor('--chart-1', '#f97316');
+      const cExh = getThemeColor('--muted-foreground', '#71717a');
+      const cSuccess = getThemeColor('--success', '#22c55e');
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const angle = ((engineAngle % 720) + 720) % 720;
+      const strokeIdx = Math.floor(angle / 180);
+      const rad = (angle * Math.PI) / 180;
+
+      // Update UI stroke label & highlight buttons
+      document.getElementById('strokeBadge').textContent = STROKES[strokeIdx].name;
+      document.getElementById('strokeDesc').textContent = STROKES[strokeIdx].desc;
+      document.querySelectorAll('.stroke-btn').forEach(b => {
+        const active = Number(b.dataset.stroke) === strokeIdx;
+        b.style.background = active ? 'var(--primary)' : 'transparent';
+        b.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+        b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+      });
+
+      const cx = W / 2;
+      const crankY = 228;
+      const crankR = 32;
+      const rodLen = 90;
+      const cylW = 92;
+      const cylTop = 58;
+
+      // Piston kinematics
+      const pinX = cx + Math.sin(rad) * crankR;
+      const pinY = crankY - Math.cos(rad) * crankR;
+      const pistonY = pinY - Math.sqrt(Math.max(1, rodLen * rodLen - (pinX - cx) ** 2));
+      const pistonTop = pistonY - 18;
+
+      // Valve openings (Intake opens 0..180, Exhaust opens 540..720)
+      const intakeOpen = angle < 180 ? Math.sin((angle / 180) * Math.PI) * 14 : 0;
+      const exhaustOpen = angle >= 540 ? Math.sin(((angle - 540) / 180) * Math.PI) * 14 : 0;
+
+      // Cylinder charge fill color & intensity
+      let chamberColor = cIntake;
+      let chamberAlpha = 0.25;
+      if (strokeIdx === 0) { chamberColor = cIntake; chamberAlpha = 0.16 + 0.34 * (angle / 180); }
+      else if (strokeIdx === 1) { chamberColor = cComp; chamberAlpha = 0.22 + 0.45 * ((angle - 180) / 180); }
+      else if (strokeIdx === 2) { chamberColor = cPower; chamberAlpha = 0.78 - 0.5 * ((angle - 360) / 180); }
+      else { chamberColor = cExh; chamberAlpha = 0.42 * (1 - (angle - 540) / 180); }
+
+      // Combustion chamber gas fill
+      ctx.save();
+      ctx.fillStyle = chamberColor;
+      ctx.globalAlpha = chamberAlpha;
+      ctx.fillRect(cx - cylW / 2 + 4, cylTop + 4, cylW - 8, Math.max(4, pistonTop - (cylTop + 4)));
+      ctx.restore();
+
+      // Intake & Exhaust ports
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = border;
+      // Intake pipe left
+      ctx.fillStyle = intakeOpen > 1 ? cIntake : bg;
+      ctx.globalAlpha = intakeOpen > 1 ? 0.25 : 1;
+      ctx.fillRect(cx - cylW / 2 - 75, cylTop - 16, 75, 22);
+      ctx.globalAlpha = 1;
+      ctx.strokeRect(cx - cylW / 2 - 75, cylTop - 16, 75, 22);
+      // Exhaust pipe right
+      ctx.fillStyle = exhaustOpen > 1 ? cExh : bg;
+      ctx.globalAlpha = exhaustOpen > 1 ? 0.32 : 1;
+      ctx.fillRect(cx + cylW / 2, cylTop - 16, 75, 22);
+      ctx.globalAlpha = 1;
+      ctx.strokeRect(cx + cylW / 2, cylTop - 16, 75, 22);
+
+      // Port Labels (12px crisp)
+      ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = cIntake;
+      ctx.textAlign = 'right';
+      ctx.fillText('Air + Fuel →', cx - cylW / 2 - 12, cylTop - 24);
+      ctx.fillStyle = muted;
+      ctx.textAlign = 'left';
+      ctx.fillText('Exhaust →', cx + cylW / 2 + 10, cylTop - 24);
+
+      // Cylinder walls
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - cylW / 2, cylTop + 6);
+      ctx.lineTo(cx - cylW / 2, 196);
+      ctx.moveTo(cx + cylW / 2, cylTop + 6);
+      ctx.lineTo(cx + cylW / 2, 196);
+      // Cylinder head top
+      ctx.moveTo(cx - cylW / 2, cylTop);
+      ctx.lineTo(cx + cylW / 2, cylTop);
+      ctx.stroke();
+
+      // Intake valve (left)
+      ctx.strokeStyle = intakeOpen > 1 ? cIntake : muted;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 24, cylTop - 28 + intakeOpen);
+      ctx.lineTo(cx - 24, cylTop + 4 + intakeOpen);
+      ctx.moveTo(cx - 38, cylTop + 4 + intakeOpen);
+      ctx.lineTo(cx - 10, cylTop + 4 + intakeOpen);
+      ctx.stroke();
+
+      // Exhaust valve (right)
+      ctx.strokeStyle = exhaustOpen > 1 ? cPower : muted;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx + 24, cylTop - 28 + exhaustOpen);
+      ctx.lineTo(cx + 24, cylTop + 4 + exhaustOpen);
+      ctx.moveTo(cx + 10, cylTop + 4 + exhaustOpen);
+      ctx.lineTo(cx + 38, cylTop + 4 + exhaustOpen);
+      ctx.stroke();
+
+      // Spark plug center
+      ctx.fillStyle = fg;
+      ctx.fillRect(cx - 4, cylTop - 26, 8, 30);
+      if (angle >= 352 && angle <= 386) {
+        ctx.save();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(cx, cylTop + 10, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cylTop + 4);
+        ctx.lineTo(cx - 4, cylTop + 12);
+        ctx.lineTo(cx + 4, cylTop + 15);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Crankcase circle
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, crankY, crankR + 18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Connecting rod
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, pistonY);
+      ctx.lineTo(pinX, pinY);
+      ctx.stroke();
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, pistonY);
+      ctx.lineTo(pinX, pinY);
+      ctx.stroke();
+
+      // Crankshaft arm
+      ctx.strokeStyle = cSuccess;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(cx, crankY);
+      ctx.lineTo(pinX, pinY);
+      ctx.stroke();
+
+      // Crank hubs
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(cx, crankY, 6, 0, Math.PI * 2);
+      ctx.arc(pinX, pinY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Piston crown
+      ctx.fillStyle = border;
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - cylW / 2 + 6, pistonTop, cylW - 12, 34, 4);
+      ctx.fill();
+      ctx.stroke();
+      // Compression rings
+      ctx.strokeStyle = muted;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - cylW / 2 + 8, pistonTop + 7); ctx.lineTo(cx + cylW / 2 - 8, pistonTop + 7);
+      ctx.moveTo(cx - cylW / 2 + 8, pistonTop + 13); ctx.lineTo(cx + cylW / 2 - 8, pistonTop + 13);
+      ctx.stroke();
+      // Wrist pin
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(cx, pistonY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Angle readout bottom-left
+      ctx.fillStyle = muted;
+      ctx.font = '500 12px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Crank: ${Math.round(angle)}° / 720°`, 14, H - 14);
+      ctx.textAlign = 'right';
+      ctx.fillText(`Rotation: ${angle < 360 ? '1/2' : '2/2'}`, W - 14, H - 14);
+    }
+
+    function engineLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (enginePlaying && state.activeTab === 'simulators') {
+        // Degrees per second scaled cleanly for visual learning
+        engineAngle = (engineAngle + dt * engineSpeedVal * 52) % 720;
+        drawEngine();
+      }
+      requestAnimationFrame(engineLoop);
+    }
+
+    // =========================================================================
+    // TAB 2: ENERGY FLOW DIAGRAM (ICE vs Hybrid vs EV)
+    // =========================================================================
+    function renderFlowDiagram() {
+      const type = state.flowType;
+      const mode = state.flowState;
+      const svg = document.getElementById('flowSvg');
+
+      document.querySelectorAll('#flowTypeBtns button').forEach(b => {
+        const active = b.dataset.flowtype === type;
+        b.style.background = active ? 'var(--primary)' : 'transparent';
+        b.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+      });
+      document.querySelectorAll('#flowStateBtns button').forEach(b => {
+        const active = b.dataset.flowstate === mode;
+        b.style.background = active ? 'var(--primary)' : 'var(--card)';
+        b.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+        b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+      });
+
+      const node = (x, y, w, h, title, sub, color) => `
+        <g>
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(--card)" stroke="${color}" stroke-width="1.8" />
+          <text x="${x + w / 2}" y="${y + h / 2 - 3}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${title}</text>
+          <text x="${x + w / 2}" y="${y + h / 2 + 13}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${sub}</text>
+        </g>
+      `;
+
+      let content = '';
+      let desc = '';
+      let metrics = [];
+
+      if (type === 'ice') {
+        const fClass = mode === 'brake' ? 'flow-idle' : 'flow-active';
+        const bClass = mode === 'brake' ? 'flow-active' : 'flow-idle';
+        content = `
+          <line x1="126" y1="88" x2="178" y2="88" stroke="var(--warning)" stroke-width="4" class="${fClass}" />
+          <line x1="286" y1="88" x2="338" y2="88" stroke="var(--chart-1)" stroke-width="4" class="${fClass}" />
+          <line x1="392" y1="122" x2="392" y2="176" stroke="var(--error)" stroke-width="4" class="${bClass}" />
+          ${node(18, 56, 108, 64, 'Fuel Tank', 'Gasoline', 'var(--warning)')}
+          ${node(178, 56, 108, 64, 'Engine', 'Combustion', 'var(--chart-1)')}
+          ${node(338, 56, 108, 64, 'Wheels', 'Motion', 'var(--chart-2)')}
+          ${node(326, 176, 132, 48, 'Brake Heat', mode === 'brake' ? '100% lost as heat' : 'Standby', 'var(--error)')}
+        `;
+        if (mode === 'accel') {
+          desc = 'Fuel burns inside the engine to turn the wheels. Roughly 65–70% of fuel energy escapes as exhaust and radiator heat.';
+          metrics = [['Efficiency', '~30–35%'], ['Brake recovery', '0%'], ['Direct emission', 'CO₂ + Heat']];
+        } else if (mode === 'cruise') {
+          desc = 'Engine drops to low RPM in top gear to maintain momentum while sipping fuel continuously.';
+          metrics = [['Efficiency', '~35–38%'], ['Brake recovery', '0%'], ['Engine state', 'Running']];
+        } else {
+          desc = 'Friction pads clamp the metal discs, turning ALL of your car\'s hard-earned kinetic energy into wasted heat.';
+          metrics = [['Efficiency', '0%'], ['Brake recovery', '0% (Heat)'], ['Pad wear', 'High']];
+        }
+      } else if (type === 'hev') {
+        const engActive = mode === 'accel' ? 'flow-active' : 'flow-idle';
+        const batOut = mode === 'accel' || mode === 'cruise' ? 'flow-active' : 'flow-regen';
+        const regenOn = mode === 'brake';
+        content = `
+          <line x1="126" y1="58" x2="178" y2="58" stroke="var(--warning)" stroke-width="4" class="${engActive}" />
+          <line x1="286" y1="58" x2="340" y2="96" stroke="var(--chart-1)" stroke-width="4" class="${engActive}" />
+          <line x1="126" y1="168" x2="178" y2="168" stroke="var(--chart-4)" stroke-width="4" class="${regenOn ? 'flow-regen' : batOut}" />
+          <line x1="286" y1="168" x2="340" y2="132" stroke="var(--chart-6)" stroke-width="4" class="${regenOn ? 'flow-regen' : batOut}" />
+          ${node(18, 28, 108, 60, 'Fuel Tank', 'Gasoline', 'var(--warning)')}
+          ${node(178, 28, 108, 60, 'ICE Engine', mode === 'accel' ? 'Active' : 'Off / Low', 'var(--chart-1)')}
+          ${node(18, 138, 108, 60, 'HV Battery', regenOn ? 'Charging!' : '0.9 kWh', 'var(--chart-4)')}
+          ${node(178, 138, 108, 60, 'E-Motor', regenOn ? 'Generator' : 'Assist', 'var(--chart-6)')}
+          ${node(338, 84, 108, 64, 'Wheels', 'e-CVT Blend', 'var(--chart-2)')}
+        `;
+        if (mode === 'accel') {
+          desc = 'Gas engine AND electric motor team up together through the planetary e-CVT gearset for strong, efficient acceleration.';
+          metrics = [['Efficiency', '~41% peak'], ['E-Assist', 'Active'], ['Combined', '57 mpg']];
+        } else if (mode === 'cruise') {
+          desc = 'At light city speeds, the gas engine shuts OFF completely — gliding silently on the electric motor alone.';
+          metrics = [['Efficiency', 'Very High'], ['Gas engine', 'Off'], ['Noise', 'Silent']];
+        } else {
+          desc = 'Regenerative braking turns the electric motor into a generator — slowing the car while pouring energy BACK into the battery!';
+          metrics = [['Energy saved', 'Up to 65%'], ['Flow direction', 'Reversed'], ['Pad wear', 'Very low']];
+        }
+      } else {
+        const out = mode === 'brake' ? 'flow-regen' : 'flow-active';
+        content = `
+          <line x1="126" y1="112" x2="178" y2="112" stroke="${mode === 'brake' ? 'var(--success)' : 'var(--chart-4)'}" stroke-width="5" class="${out}" />
+          <line x1="286" y1="112" x2="338" y2="112" stroke="${mode === 'brake' ? 'var(--success)' : 'var(--chart-6)'}" stroke-width="5" class="${out}" />
+          ${node(18, 80, 108, 64, 'Battery Pack', mode === 'brake' ? 'Recharging!' : '60 kWh LFP', 'var(--chart-4)')}
+          ${node(178, 80, 108, 64, 'Inverter+Motor', mode === 'brake' ? 'Generator' : 'DC → AC', 'var(--chart-6)')}
+          ${node(338, 80, 108, 64, 'Wheels', mode === 'brake' ? 'One-Pedal' : '1-Speed', 'var(--chart-2)')}
+          <text x="232" y="186" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">
+            ${mode === 'brake' ? '←← Energy flows BACK to recharge battery ←←' : '→→ Direct energy flow with minimal losses →→'}
+          </text>
+        `;
+        if (mode === 'accel') {
+          desc = 'DC battery power converts cleanly to AC in the inverter and spins the motor with instant 0-RPM torque — ~90% efficient!';
+          metrics = [['Efficiency', '~88–92%'], ['Tailpipe', 'Zero'], ['Torque', 'Instant']];
+        } else if (mode === 'cruise') {
+          desc = 'Minimal mechanical drag and zero shifting losses let EVs cruise using a fraction of the energy of a combustion car.';
+          metrics = [['Efficiency', '~90%+'], ['Moving parts', '~20'], ['MPGe', '132']];
+        } else {
+          desc = 'Lift off the accelerator and the spinning wheels turn the motor backward, slowing you down and recharging the pack with one pedal.';
+          metrics = [['Energy saved', 'Up to 70%'], ['Friction pads', 'Backup only'], ['Pad life', '80k–120k mi']];
+        }
+      }
+
+      svg.innerHTML = content;
+      document.getElementById('flowDesc').textContent = desc;
+      document.getElementById('flowMetrics').innerHTML = metrics.map(([k, v]) => `
+        <div class="p-2 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
+          <div class="text-[var(--muted-foreground)]">${k}</div>
+          <div class="font-semibold mt-0.5">${v}</div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // TAB 2: SIDE-BY-SIDE COMPARISONS
+    // =========================================================================
+    function renderComparisons() {
+      const tabs = document.getElementById('compareTabs');
+      tabs.innerHTML = COMPARISONS.map(c => {
+        const active = c.id === state.compareId;
+        return `
+          <button data-cmp="${c.id}" class="whitespace-nowrap px-3 py-1.5 rounded-lg font-medium border transition-colors ${
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+              : 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+          }">${c.label}</button>
+        `;
+      }).join('');
+      tabs.querySelectorAll('button[data-cmp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.compareId = btn.dataset.cmp;
+          renderComparisons();
+        });
+      });
+
+      const cmp = COMPARISONS.find(c => c.id === state.compareId);
+      document.getElementById('compareContent').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          ${cmp.columns.map(col => `
+            <div class="p-4 rounded-xl bg-[var(--content)] border border-[var(--card-border)] flex flex-col gap-3 text-xs">
+              <div>
+                <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">${col.tag}</span>
+                <h3 class="text-sm font-semibold mt-2">${col.title}</h3>
+              </div>
+              <div class="space-y-1">
+                <div class="font-semibold text-[var(--success)]">Strengths</div>
+                <ul class="space-y-1 text-[var(--muted-foreground)]">
+                  ${col.pros.map(x => `<li class="flex items-start gap-1.5"><span class="text-[var(--success)]">+</span><span>${x}</span></li>`).join('')}
+                </ul>
+              </div>
+              <div class="space-y-1">
+                <div class="font-semibold text-[var(--warning)]">Tradeoffs</div>
+                <ul class="space-y-1 text-[var(--muted-foreground)]">
+                  ${col.cons.map(x => `<li class="flex items-start gap-1.5"><span class="text-[var(--warning)]">−</span><span>${x}</span></li>`).join('')}
+                </ul>
+              </div>
+              <div class="mt-auto pt-2.5 border-t border-[var(--card-border)] text-[var(--muted-foreground)]">
+                <strong class="text-[var(--foreground)]">Best for:</strong> ${col.bestFor}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 3: DIAGNOSTIC LAB
+    // =========================================================================
+    function renderDiagnostics() {
+      document.getElementById('diagSolved').textContent = state.diagSolved.size;
+      document.getElementById('diagTotal').textContent = DIAG_CASES.length;
+
+      const list = document.getElementById('diagCaseList');
+      list.innerHTML = DIAG_CASES.map((c, idx) => {
+        const active = c.id === state.diagActiveId;
+        const solved = state.diagSolved.has(c.id);
+        return `
+          <button data-diag="${c.id}" class="w-full text-left p-3 rounded-xl border transition-all ${
+            active
+              ? 'bg-[var(--card)] border-[var(--primary)] ring-1 ring-[var(--primary)]'
+              : 'surface-soft border-[var(--border)] hover:border-[var(--muted-foreground)]'
+          }">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-semibold truncate">${idx + 1}. ${c.title}</span>
+              ${solved ? `<span class="text-[var(--success)] shrink-0 font-semibold">✓</span>` : `<span class="text-[var(--muted-foreground)] shrink-0">${c.difficulty}</span>`}
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${c.car}</div>
+          </button>
+        `;
+      }).join('');
+      list.querySelectorAll('button[data-diag]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.diagActiveId = b.dataset.diag;
+          state.diagPicked = null;
+          state.diagHintOpen = false;
+          renderDiagnostics();
+        });
+      });
+
+      const activeCase = DIAG_CASES.find(c => c.id === state.diagActiveId);
+      const ws = document.getElementById('diagWorkspace');
+      const isCorrect = state.diagPicked === activeCase.answer;
+
+      ws.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--card-border)] text-[var(--muted-foreground)]">${activeCase.car} · ${activeCase.difficulty}</span>
+              <h3 class="text-base font-semibold tracking-tight mt-2">${activeCase.title}</h3>
+            </div>
+            <button id="diagHintBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--content)]">
+              ${state.diagHintOpen ? 'Hide Hint' : 'Need a Hint?'}
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--card-border)] space-y-2 text-xs">
+            <div class="font-semibold">Customer Symptom Report</div>
+            <ul class="space-y-1.5 text-[var(--muted-foreground)]">
+              ${activeCase.clues.map(cl => `<li class="flex items-start gap-2"><span class="text-[var(--primary)]">•</span><span class="leading-relaxed">${cl}</span></li>`).join('')}
+            </ul>
+          </div>
+
+          ${state.diagHintOpen ? `
+            <div class="p-3 rounded-lg bg-[var(--content)] border tint-warning text-xs text-[var(--muted-foreground)]">
+              <strong class="text-[var(--warning)]">Hint:</strong> ${activeCase.hint}
+            </div>
+          ` : ''}
+
+          <div class="space-y-2">
+            <div class="text-xs font-semibold">Which part is most likely failing?</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${activeCase.options.map(oid => {
+                const p = PART_MAP[oid];
+                let cls = 'surface-muted border-[var(--border)] hover:border-[var(--primary)]';
+                if (state.diagPicked) {
+                  if (oid === activeCase.answer) cls = 'tint-success text-[var(--foreground)]';
+                  else if (oid === state.diagPicked) cls = 'tint-error text-[var(--foreground)]';
+                  else cls = 'border-[var(--card-border)] opacity-60';
+                }
+                return `
+                  <button data-pick="${oid}" class="p-3 rounded-xl border text-left transition-all ${cls}">
+                    <div class="text-xs font-semibold">${p.name}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${SYSTEMS[p.system].label}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          ${state.diagPicked ? `
+            <div class="p-4 rounded-xl border ${isCorrect ? 'tint-success' : 'tint-error'} space-y-2 text-xs">
+              <div class="font-semibold text-sm">${isCorrect ? 'Spot-on diagnosis!' : `Not quite — it's the ${PART_MAP[activeCase.answer].name}.`}</div>
+              <p class="leading-relaxed text-[var(--foreground)]">${activeCase.explanation}</p>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button id="inspectDiagPart" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">Inspect in Cutaway →</button>
+                <button id="nextDiagCase" class="px-3 py-1.5 rounded-lg font-medium bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--content)]">Next Case</button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      document.getElementById('diagHintBtn').addEventListener('click', () => {
+        state.diagHintOpen = !state.diagHintOpen;
+        renderDiagnostics();
+      });
+
+      ws.querySelectorAll('button[data-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.diagPicked) return;
+          state.diagPicked = btn.dataset.pick;
+          if (state.diagPicked === activeCase.answer) {
+            state.diagSolved.add(activeCase.id);
+            persist();
+          }
+          renderDiagnostics();
+        });
+      });
+
+      const inspectBtn = document.getElementById('inspectDiagPart');
+      if (inspectBtn) {
+        inspectBtn.addEventListener('click', () => {
+          const matchingCar = VEHICLES.find(v => v.name === activeCase.car);
+          if (matchingCar) state.vehicleId = matchingCar.id;
+          switchTab('explorer');
+          selectPart(activeCase.answer, window.innerWidth < 1024);
+        });
+      }
+      const nextBtn = document.getElementById('nextDiagCase');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          const idx = DIAG_CASES.findIndex(c => c.id === activeCase.id);
+          state.diagActiveId = DIAG_CASES[(idx + 1) % DIAG_CASES.length].id;
+          state.diagPicked = null;
+          state.diagHintOpen = false;
+          renderDiagnostics();
+        });
+      }
+    }
+
+    // =========================================================================
+    // TAB 4: QUIZ
+    // =========================================================================
+    function startQuiz() {
+      state.quizList = QUIZ_QUESTIONS.filter(q => state.quizCat === 'all' || q.cat === state.quizCat);
+      state.quizIdx = 0;
+      state.quizScore = 0;
+      state.quizStreak = 0;
+      state.quizAnswered = null;
+      state.quizDone = false;
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const card = document.getElementById('quizCard');
+      if (!state.quizList.length) startQuiz();
+
+      if (state.quizDone) {
+        const pct = Math.round((state.quizScore / state.quizList.length) * 100);
+        card.innerHTML = `
+          <div class="text-center space-y-4 py-4">
+            <div class="text-4xl font-bold tabular-nums">${pct}%</div>
+            <div class="space-y-1">
+              <h3 class="text-base font-semibold">Quiz complete: ${state.quizScore} / ${state.quizList.length}</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">${pct >= 80 ? 'Mechanic-level intuition! Try the Diagnostic Lab next.' : 'Great start! Jump back into the cutaway explorer and try again.'}</p>
+            </div>
+            <div class="flex items-center justify-center gap-2">
+              <button id="retryQuiz" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Retake Quiz</button>
+              <button id="goExplorer" class="px-4 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] hover:bg-[var(--content)]">Review Parts</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('retryQuiz').addEventListener('click', startQuiz);
+        document.getElementById('goExplorer').addEventListener('click', () => switchTab('explorer'));
+        return;
+      }
+
+      const item = state.quizList[state.quizIdx];
+      const correct = state.quizAnswered === item.answer;
+
+      card.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between text-xs tabular-nums text-[var(--muted-foreground)]">
+            <span>Question ${state.quizIdx + 1} of ${state.quizList.length}</span>
+            <span>Score: <strong class="text-[var(--foreground)]">${state.quizScore}</strong> · Streak: <strong class="text-[var(--foreground)]">${state.quizStreak}</strong></span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+            <div class="h-full bg-[var(--primary)] transition-all duration-300" style="width:${((state.quizIdx + (state.quizAnswered !== null ? 1 : 0)) / state.quizList.length) * 100}%"></div>
+          </div>
+          <h3 class="text-base font-semibold leading-snug">${item.q}</h3>
+          <div class="space-y-2">
+            ${item.options.map((opt, idx) => {
+              let cls = 'bg-[var(--content)] border-[var(--border)] hover:border-[var(--primary)]';
+              if (state.quizAnswered !== null) {
+                if (idx === item.answer) cls = 'tint-success';
+                else if (idx === state.quizAnswered) cls = 'tint-error';
+                else cls = 'border-[var(--card-border)] opacity-60';
+              }
+              return `
+                <button data-qopt="${idx}" class="w-full text-left p-3 rounded-xl border text-xs font-medium transition-all ${cls}">${opt}</button>
+              `;
+            }).join('')}
+          </div>
+          ${state.quizAnswered !== null ? `
+            <div class="p-3.5 rounded-xl border ${correct ? 'tint-success' : 'tint-error'} text-xs space-y-2">
+              <div class="font-semibold">${correct ? 'Correct!' : 'Not quite.'}</div>
+              <p class="leading-relaxed">${item.explain}</p>
+              <button id="nextQuizBtn" class="px-3.5 py-1.5 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+                ${state.quizIdx + 1 === state.quizList.length ? 'See Results' : 'Next Question →'}
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      card.querySelectorAll('button[data-qopt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.quizAnswered !== null) return;
+          const idx = Number(btn.dataset.qopt);
+          state.quizAnswered = idx;
+          if (idx === item.answer) {
+            state.quizScore++;
+            state.quizStreak++;
+          } else {
+            state.quizStreak = 0;
+          }
+          renderQuiz();
+        });
+      });
+
+      const nextBtn = document.getElementById('nextQuizBtn');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          if (state.quizIdx + 1 >= state.quizList.length) state.quizDone = true;
+          else { state.quizIdx++; state.quizAnswered = null; }
+          renderQuiz();
+        });
+      }
+    }
+
+    // =========================================================================
+    // TAB 5: LIVE DATA BLUEPRINT
+    // =========================================================================
+    function renderBlueprint() {
+      const v = currentVehicle();
+      document.getElementById('schemaCarLabel').textContent = v.name;
+      const sample = {
+        vehicle: {
+          id: v.id,
+          name: v.name,
+          architecture: v.engineLayout,
+          specs: v.specs,
+          activePartIds: v.parts.slice(0, 8).concat([`... (+${v.parts.length - 8} more)`]),
+          modelNotes: v.notes
+        },
+        selectedUniversalPart: {
+          id: state.selectedPartId,
+          system: PART_MAP[state.selectedPartId]?.system,
+          hasCarOverride: Boolean(PART_MAP[state.selectedPartId]?.overrides?.[v.id]),
+          lifespan: PART_MAP[state.selectedPartId]?.lifespan,
+          symptoms: PART_MAP[state.selectedPartId]?.symptoms
+        }
+      };
+      document.getElementById('schemaPreview').textContent = JSON.stringify(sample, null, 2);
+    }
+
+    // =========================================================================
+    // TAB SWITCHING & GLOBAL CONTROLS
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.setAttribute('aria-selected', btn.dataset.tab === tabId ? 'true' : 'false');
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `tab-${tabId}`);
+      });
+      // Vehicle bar stays visible on Explorer & Blueprint
+      document.getElementById('vehicleBar').classList.toggle('hidden', !['explorer', 'architecture'].includes(tabId));
+
+      if (tabId === 'simulators') {
+        drawEngine();
+        renderFlowDiagram();
+        renderComparisons();
+      } else if (tabId === 'diagnose') {
+        renderDiagnostics();
+      } else if (tabId === 'quiz') {
+        renderQuiz();
+      } else if (tabId === 'architecture') {
+        renderBlueprint();
+      }
+    }
+
+    function renderAll() {
+      renderVehicleCards();
+      renderSystemFilters();
+      renderCutaway();
+      renderPartsGrid();
+      renderDetail();
+      updateMasteryUI();
+      if (state.activeTab === 'architecture') renderBlueprint();
+    }
+
+    // Wire up controls
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('shellOpacity').addEventListener('input', e => {
+      state.shellOpacity = Number(e.target.value);
+      const lbl = state.shellOpacity <= 10 ? 'X-Ray' : state.shellOpacity >= 75 ? 'Solid' : 'Cutaway';
+      document.getElementById('shellLabel').textContent = lbl;
+      renderCutaway();
+    });
+
+    document.getElementById('toggleLabels').addEventListener('change', e => {
+      state.showLabels = e.target.checked;
+      renderCutaway();
+    });
+
+    document.getElementById('toggleAbsent').addEventListener('change', e => {
+      state.showAbsent = e.target.checked;
+      renderCutaway();
+      renderPartsGrid();
+    });
+
+    document.getElementById('mobileSheet').addEventListener('click', e => {
+      if (e.target.id === 'mobileSheet') closeMobileSheet();
+    });
+
+    // Engine simulator controls
+    document.getElementById('enginePlayBtn').addEventListener('click', e => {
+      enginePlaying = !enginePlaying;
+      e.target.textContent = enginePlaying ? 'Pause' : 'Play';
+    });
+    document.getElementById('engineStepBtn').addEventListener('click', () => {
+      enginePlaying = false;
+      document.getElementById('enginePlayBtn').textContent = 'Play';
+      const nextStroke = (Math.floor(engineAngle / 180) + 1) % 4;
+      engineAngle = nextStroke * 180 + 90;
+      drawEngine();
+    });
+    document.getElementById('engineSpeed').addEventListener('input', e => {
+      engineSpeedVal = Number(e.target.value);
+      document.getElementById('engineRpmLabel').textContent = `${engineSpeedVal * 300} rpm`;
+    });
+    document.querySelectorAll('.stroke-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        enginePlaying = false;
+        document.getElementById('enginePlayBtn').textContent = 'Play';
+        engineAngle = Number(btn.dataset.stroke) * 180 + 90;
+        drawEngine();
+      });
+    });
+
+    // Energy flow controls
+    document.querySelectorAll('#flowTypeBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.flowType = btn.dataset.flowtype;
+        renderFlowDiagram();
+      });
+    });
+    document.querySelectorAll('#flowStateBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.flowState = btn.dataset.flowstate;
+        renderFlowDiagram();
+      });
+    });
+
+    // Quiz category selector
+    document.getElementById('quizCategory').addEventListener('change', e => {
+      state.quizCat = e.target.value;
+      startQuiz();
+    });
+
+    // Reset progress
+    document.getElementById('resetProgressBtn').addEventListener('click', () => {
+      state.mastered.clear();
+      state.diagSolved.clear();
+      persist();
+      renderAll();
+      renderDiagnostics();
+    });
+
+    // Theme change live redraw for canvas
+    window.addEventListener('themechange', () => {
+      if (state.activeTab === 'simulators') drawEngine();
+    });
+
+    // Boot
+    setupSearch();
+    startQuiz();
+    renderAll();
+    requestAnimationFrame(engineLoop);
+  </script>
+
+  <script>
+    (function () {
+      const btn = document.getElementById("themeToggleBtn");
+      if (!btn) return;
+      const savedTheme = localStorage.getItem("autoanatomy_theme");
+      if (savedTheme === "dark" || savedTheme === "light") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
+      function updateLabel() {
+        const cur = document.documentElement.getAttribute("data-theme");
+        const isDark = cur ? cur === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        btn.textContent = isDark ? "Light" : "Dark";
+      }
+      updateLabel();
+      btn.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        const isDark = cur ? cur === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const next = isDark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("autoanatomy_theme", next);
+        updateLabel();
+        window.dispatchEvent(new Event("themechange"));
+      });
+    })();
+  </script>
+</body>
+</html>
