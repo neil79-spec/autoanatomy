@@ -1,6 +1,6 @@
 {
-  "name": "AutoAnatomy — Car & Parts Learning Lab",
-  "short_name": "AutoAnatomy",
+  "name": "autoanatomy",
+  "short_name": "autoanatomy",
   "description": "Learn everything about cars and every major part with interactive cutaways, simulators, fault diagnostics, and quizzes.",
   "id": "./",
   "start_url": "./",

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'autoanatomy-v1';
+const CACHE_NAME = 'autoanatomy-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
