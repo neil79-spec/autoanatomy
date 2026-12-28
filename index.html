@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="AutoAnatomy: Learn everything about cars and every major part through interactive cutaways, simulators, fault diagnostics, and quizzes." />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AutoAnatomy" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <title>AutoAnatomy — Interactive Car &amp; Parts Learning Lab</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -245,6 +254,16 @@
           <div id="searchResults" class="hidden absolute left-0 right-0 mt-1.5 max-h-80 overflow-y-auto rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-xl z-50 divide-y divide-[var(--card-border)]"></div>
         </div>
 
+        <!-- Install App button (PWA) -->
+        <button id="installAppBtn" type="button" title="Install AutoAnatomy as an app"
+          class="hidden order-2 sm:order-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 shrink-0">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Install App</span>
+        </button>
         <!-- Theme toggle -->
         <button id="themeToggleBtn" type="button" title="Toggle light/dark theme"
           class="order-2 sm:order-3 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] shrink-0">
@@ -3119,6 +3138,80 @@
         updateLabel();
         window.dispatchEvent(new Event("themechange"));
       });
+    })();
+  </script>
+
+  <!-- Install instructions modal (for iOS Safari / browsers without prompt API) -->
+  <div id="installHelpModal" class="hidden fixed inset-0 z-50 sheet-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Install AutoAnatomy">
+    <div class="w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 shadow-2xl">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <img src="./icons/icon-192.png" alt="AutoAnatomy icon" class="w-10 h-10 rounded-xl" />
+          <div>
+            <h2 class="text-sm font-semibold">Install AutoAnatomy</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Add to your home screen</p>
+          </div>
+        </div>
+        <button id="closeInstallHelp" type="button" class="px-2 py-1 rounded-lg text-xs border border-[var(--border)] hover:bg-[var(--content)]">Close</button>
+      </div>
+      <div id="installHelpText" class="text-xs leading-relaxed text-[var(--muted-foreground)] space-y-2"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Register Service Worker for offline installable PWA support
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+
+      const btn = document.getElementById("installAppBtn");
+      const modal = document.getElementById("installHelpModal");
+      const helpText = document.getElementById("installHelpText");
+      const closeBtn = document.getElementById("closeInstallHelp");
+      if (!btn || !modal) return;
+
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const ua = navigator.userAgent || "";
+      const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+      let deferredPrompt = null;
+
+      if (isStandalone) return; // Already installed!
+
+      // Show button on iOS Safari (manual Add to Home Screen flow)
+      if (isIOS) {
+        btn.classList.remove("hidden");
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        btn.classList.remove("hidden");
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+        btn.classList.add("hidden");
+        modal.classList.add("hidden");
+      });
+
+      btn.addEventListener("click", async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          try { await deferredPrompt.userChoice; } catch {}
+          deferredPrompt = null;
+          return;
+        }
+        helpText.innerHTML = isIOS
+          ? "<p>1. Tap the <strong>Share</strong> button in Safari.</p><p>2. Scroll down and tap <strong>Add to Home Screen</strong>.</p><p>3. Tap <strong>Add</strong> — AutoAnatomy opens full-screen like a native app!</p>"
+          : "<p>Open your browser menu (⋮) and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>.</p>";
+        modal.classList.remove("hidden");
+      });
+
+      if (closeBtn) closeBtn.addEventListener("click", () => modal.classList.add("hidden"));
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
     })();
   </script>
 </body>
